@@ -31,7 +31,7 @@
     }
 
     label { display: block; font-size: 0.84rem; font-weight: 600; color: #cbd5e1; margin: 10px 0 5px; }
-    input[type="text"], input[type="password"], input[type="number"], select, textarea {
+    input[type="text"], input[type="password"], input[type="number"], input[type="datetime-local"], select, textarea {
       width: 100%; background: #0f172a; border: 1px solid #475569; color: #f8fafc;
       border-radius: 8px; padding: 9px 11px; font-size: 0.9rem; outline: none;
     }
@@ -64,6 +64,8 @@
     }
     .badge-kelas { background: rgba(168, 85, 247, 0.18); color: #d8b4fe; border-color: rgba(168, 85, 247, 0.4); }
     .badge-warn { background: rgba(245, 158, 11, 0.2); color: #fcd34d; border-color: rgba(245, 158, 11, 0.45); }
+    .badge-ok { background: rgba(16, 185, 129, 0.2); color: #34d399; border-color: rgba(16, 185, 129, 0.45); }
+    .badge-err { background: rgba(239, 68, 68, 0.2); color: #fca5a5; border-color: rgba(239, 68, 68, 0.45); }
 
     /* STATUS DATABASE */
     .db-badge {
@@ -87,19 +89,42 @@
     .role-card-btn .desc { font-size: 0.72rem; color: #94a3b8; margin-top: 2px; }
 
     /* PLANET GRID SISWA */
-    .planet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(165px, 1fr)); gap: 12px; margin: 12px 0 16px; }
+    .planet-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 12px; margin: 12px 0 16px; }
     .planet-card {
-      background: #0f172a; border: 2px solid #334155; border-radius: 14px; padding: 14px 10px;
-      text-align: center; cursor: pointer; transition: 0.2s;
+      background: #0f172a; border: 2px solid #334155; border-radius: 14px; padding: 14px 12px;
+      text-align: center; cursor: pointer; transition: 0.2s; display: flex; flex-direction: column; justify-content: space-between;
     }
     .planet-card:hover { transform: translateY(-2px); border-color: #38bdf8; }
     .planet-card.selected { border-color: #38bdf8; background: rgba(14, 165, 233, 0.16); box-shadow: 0 0 16px rgba(56, 189, 248, 0.28); }
+    .planet-card.locked-schedule { opacity: 0.72; border-color: #475569; }
     .planet-orb {
       width: 48px; height: 48px; border-radius: 50%; margin: 0 auto 8px;
       display: flex; align-items: center; justify-content: center; font-size: 1.45rem;
     }
-    .planet-name { font-weight: 700; font-size: 0.9rem; }
+    .planet-name { font-weight: 700; font-size: 0.95rem; }
     .planet-sub { font-size: 0.75rem; color: #94a3b8; margin-top: 2px; }
+    .planet-schedule-info {
+      margin-top: 8px; padding-top: 8px; border-top: 1px dashed #334155;
+      font-size: 0.73rem; color: #cbd5e1; line-height: 1.4;
+    }
+
+    /* TIMER COUNTDOWN SISWA */
+    .timer-display-box {
+      display: inline-flex; align-items: center; gap: 6px; padding: 6px 13px; border-radius: 10px;
+      font-weight: 800; font-size: 0.96rem; background: rgba(14, 165, 233, 0.18);
+      border: 1px solid #38bdf8; color: #38bdf8; margin-right: 8px;
+    }
+    .timer-display-box.warning-yellow {
+      background: rgba(245, 158, 11, 0.24); border-color: #f59e0b; color: #facc15;
+    }
+    .timer-display-box.danger-red {
+      background: rgba(220, 38, 38, 0.32); border-color: #ef4444; color: #fca5a5;
+      animation: timerPulse 0.85s infinite;
+    }
+    @keyframes timerPulse {
+      0%, 100% { transform: scale(1); box-shadow: 0 0 12px rgba(239, 68, 68, 0.6); }
+      50% { transform: scale(1.05); box-shadow: 0 0 2px rgba(239, 68, 68, 0.1); }
+    }
 
     /* AREA UJIAN TERKUNCI */
     .lock-banner {
@@ -206,6 +231,21 @@
       display: inline-flex; align-items: center; gap: 8px; background: #1e293b;
       border: 1px solid #475569; border-radius: 999px; padding: 6px 12px; font-size: 0.84rem;
     }
+
+    /* PILIHAN CEPAT TIMER */
+    .quick-timer-row { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+    .btn-quick-min {
+      background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
+      padding: 5px 11px; border-radius: 6px; font-size: 0.8rem;
+    }
+    .btn-quick-min:hover, .btn-quick-min.active {
+      background: #0284c7; border-color: #38bdf8; color: #fff;
+    }
+    .radio-card-option {
+      display: flex; align-items: flex-start; gap: 10px; background: #1e293b;
+      border: 1px solid #334155; border-radius: 9px; padding: 10px 12px; margin-top: 8px; cursor: pointer;
+    }
+    .radio-card-option input[type="radio"] { width: auto; margin-top: 3px; }
 
     /* MODAL */
     .modal {
@@ -360,12 +400,12 @@
           <div class="role-card-btn" data-role="guru">
             <span class="icon">👨‍🏫</span>
             <div class="title">Ustadz / Guru</div>
-            <div class="desc">Bank Soal, Mapel &amp; Rekap Nilai</div>
+            <div class="desc">Bank Soal, Jadwal &amp; Rekap Nilai</div>
           </div>
           <div class="role-card-btn" data-role="admin">
             <span class="icon">🏫</span>
             <div class="title">Kepala Sekolah</div>
-            <div class="desc">Kelola Profil Sekolah, Guru, Siswa &amp; Database</div>
+            <div class="desc">Kelola Guru, Kelas, Mapel &amp; Monitoring</div>
           </div>
         </div>
 
@@ -440,7 +480,7 @@
           <div id="grid-planet-mapel" class="planet-grid"></div>
           <input type="hidden" id="siswa-mapel-terpilih" required />
 
-          <button type="submit" class="btn-primary-rocket" style="width:100%;padding:13px;font-size:0.98rem;">
+          <button type="submit" id="btn-mulai-misi-submit" class="btn-primary-rocket" style="width:100%;padding:13px;font-size:0.98rem;">
             🔒 Masuk ke Soal &amp; Aktifkan Kunci Layar Otomatis
           </button>
         </form>
@@ -461,8 +501,9 @@
             <span id="info-peserta" style="font-weight:700;">🧑‍🚀 -</span>
             <span id="badge-planet-aktif" class="badge-tag">🪐 -</span>
           </div>
-          <div>
-            <span id="progress-soal" style="font-weight:700;color:#facc15;margin-right:10px;">Misi 1 / 1</span>
+          <div style="display:flex;align-items:center;flex-wrap:wrap;gap:6px;">
+            <span id="siswa-timer-display" class="timer-display-box hidden">⏱️ 00:00</span>
+            <span id="progress-soal" style="font-weight:700;color:#facc15;margin-right:8px;">Misi 1 / 1</span>
             <button id="btn-kumpulkan-ujian" type="button" class="btn-success">🏁 Selesaikan Semua Misi</button>
           </div>
         </div>
@@ -491,58 +532,44 @@
           <span class="badge-tag">👨‍🏫 Akun Ustadz / Guru Aktif</span>
           <h3 id="guru-nama-display" style="margin-top:4px;">Ustadz Pengampu</h3>
           <p id="guru-info-display" class="subtitle-sm">NIP/ID: -</p>
+          <div id="guru-badges-ampu" style="margin-top:6px;"></div>
         </div>
         <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
-          <button id="btn-edit-profil-guru" type="button" class="btn-warning">✏️ Edit Profil, PIN &amp; Mapel Saya</button>
+          <button id="btn-kembali-admin-dari-guru" type="button" class="btn-secondary hidden">⬅️ Kembali ke Panel Kepala Sekolah</button>
+          <button id="btn-edit-profil-guru" type="button" class="btn-warning">✏️ Edit Nama, NIP &amp; PIN Saya</button>
         </div>
       </div>
 
       <div class="sub-tabs">
         <button id="subtab-guru-soal" type="button" class="btn-subtab active">📚 Bank Soal (<span id="jumlah-soal">0</span>)</button>
-        <button id="subtab-guru-mapel" type="button" class="btn-subtab">🪐 Pilih Mapel &amp; Kelas Diampu</button>
         <button id="subtab-guru-nilai" type="button" class="btn-subtab">📊 Rekap Hasil Siswa</button>
       </div>
 
       <!-- SUB-PANEL A: BANK SOAL -->
       <div id="panel-guru-soal">
-        <div class="flex-between" style="margin-bottom:14px;">
+        <div class="flex-between" style="margin-bottom:10px;">
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
-            <select id="filter-kelas-guru" style="width:auto;">
-              <option value="ALL">Semua Kelas Diampu</option>
-              <option value="Kelas 1">Kelas 1</option>
-              <option value="Kelas 2">Kelas 2</option>
-              <option value="Kelas 3">Kelas 3</option>
-              <option value="Kelas 4">Kelas 4</option>
-              <option value="Kelas 5">Kelas 5</option>
-              <option value="Kelas 6">Kelas 6</option>
-            </select>
-            <select id="filter-mapel-guru" style="width:auto;">
-              <option value="ALL">Semua Mapel Diampu</option>
-            </select>
+            <select id="filter-kelas-guru" style="width:auto;"></select>
+            <select id="filter-mapel-guru" style="width:auto;"></select>
           </div>
-          <button id="btn-tambah-baru" type="button" class="btn-primary-rocket">+ Buat Soal Baru</button>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button id="btn-atur-waktu-mapel" type="button" class="btn-warning">⏳ Atur Jadwal &amp; Timer Mapel Ini</button>
+            <button id="btn-tambah-baru" type="button" class="btn-primary-rocket">+ Buat Soal Baru</button>
+          </div>
         </div>
+
+        <!-- INFO JADWAL & TIMER MAPEL AKTIF DI PANEL GURU -->
+        <div id="info-jadwal-guru-bar" class="section-box" style="margin-top:0;margin-bottom:14px;padding:10px 14px;"></div>
+
         <div id="daftar-soal"></div>
       </div>
 
-      <!-- SUB-PANEL B: CHECKBOX MAPEL LINTAS KELAS -->
-      <div id="panel-guru-mapel" class="card-panel hidden">
-        <div class="flex-between" style="margin-bottom:12px;">
-          <div>
-            <h3>Centang &amp; Kelola Mata Pelajaran per Kelas (Kelas 1 – 6)</h3>
-            <p class="subtitle-sm">Semua perubahan mapel otomatis disimpan ke Database &amp; Cache.</p>
-          </div>
-          <button id="btn-simpan-mapel-guru" type="button" class="btn-success">💾 Simpan Pilihan Mapel</button>
-        </div>
-        <div id="matrix-mapel-guru"></div>
-      </div>
-
-      <!-- SUB-PANEL C: REKAP NILAI PER MAPEL & EXPORT EXCEL -->
+      <!-- SUB-PANEL B: REKAP NILAI PER MAPEL & EXPORT EXCEL -->
       <div id="panel-guru-nilai" class="card-panel hidden">
         <div class="flex-between" style="margin-bottom:12px;">
           <div>
             <h3>📊 Rekap Nilai Seluruh Murid Terdaftar di Mapel</h3>
-            <p class="subtitle-sm">Menampilkan seluruh murid yang terdaftar pada jenjang kelas &amp; mapel terpilih (baik yang sudah mengerjakan maupun belum mengerjakan) dan siap diunduh ke format Excel (.xlsx).</p>
+            <p class="subtitle-sm">Menampilkan seluruh murid yang terdaftar pada jenjang kelas &amp; mapel yang ditugaskan kepada Anda dan siap diunduh ke format Excel (.xlsx).</p>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">
             <button id="btn-export-excel-guru" type="button" class="btn-success">📥 Export Excel (.xlsx)</button>
@@ -586,23 +613,44 @@
       </div>
 
       <div class="sub-tabs">
-        <button id="subtab-admin-guru" type="button" class="btn-subtab active">👨‍🏫 Kelola Ustadz / Guru</button>
+        <button id="subtab-admin-guru" type="button" class="btn-subtab active">👨‍🏫 Kelola Ustadz / Guru &amp; Penugasan Mapel</button>
+        <button id="subtab-admin-monitoring" type="button" class="btn-subtab">📡 Monitoring Soal &amp; Jadwal Mapel</button>
         <button id="subtab-admin-nilai" type="button" class="btn-subtab">📊 Rekap Nilai &amp; Export Excel</button>
         <button id="subtab-admin-siswa" type="button" class="btn-subtab">🧑‍🎓 Kelola Siswa &amp; Kelas (1–6)</button>
         <button id="subtab-admin-mapel" type="button" class="btn-subtab">🪐 Kelola Daftar Mapel per Kelas</button>
         <button id="subtab-admin-db" type="button" class="btn-subtab">🗄️ Status &amp; Migrasi Database</button>
       </div>
 
-      <!-- KELOLA GURU -->
+      <!-- KELOLA GURU (HANYA ADMIN YANG BISA MENENTUKAN KELAS & MAPEL GURU) -->
       <div id="panel-admin-guru" class="card-panel">
         <div class="flex-between" style="margin-bottom:12px;">
           <div>
-            <h3>Daftar Ustadz / Guru &amp; Mapel Ampuan</h3>
-            <p class="subtitle-sm">Tambahkan guru baru, atur PIN login guru, dan mapel lintas kelas yang diampu.</p>
+            <h3>Daftar Ustadz / Guru &amp; Penugasan Kelas/Mapel</h3>
+            <p class="subtitle-sm">Penentuan jenjang kelas dan mata pelajaran yang diampu setiap guru dikontrol sepenuhnya oleh Kepala Sekolah / Admin.</p>
           </div>
           <button id="btn-tambah-guru" type="button" class="btn-primary-rocket">+ Tambah Guru Baru</button>
         </div>
         <div id="daftar-guru-admin"></div>
+      </div>
+
+      <!-- MONITORING SOAL, JADWAL & TIMER MAPEL (ADMIN) -->
+      <div id="panel-admin-monitoring" class="card-panel hidden">
+        <div class="flex-between" style="margin-bottom:12px;">
+          <div>
+            <h3>📡 Monitoring Bank Soal, Jadwal &amp; Timer Ujian per Kelas &amp; Mapel</h3>
+            <p class="subtitle-sm">Pantau status jadwal aktif, durasi timer, jumlah soal, serta akses langsung pengaturan waktu maupun bank soal guru.</p>
+          </div>
+          <select id="admin-monitoring-kelas" style="width:auto;border-color:#38bdf8;">
+            <option value="ALL">Semua Kelas (1–6)</option>
+            <option value="Kelas 1">Kelas 1</option>
+            <option value="Kelas 2">Kelas 2</option>
+            <option value="Kelas 3">Kelas 3</option>
+            <option value="Kelas 4">Kelas 4</option>
+            <option value="Kelas 5">Kelas 5</option>
+            <option value="Kelas 6">Kelas 6</option>
+          </select>
+        </div>
+        <div id="daftar-monitoring-admin"></div>
       </div>
 
       <!-- REKAP NILAI & EXPORT EXCEL (ADMIN) -->
@@ -675,7 +723,7 @@
         </div>
         <div class="section-box">
           <p style="font-size:0.84rem;color:#cbd5e1;">
-            <b>Catatan Teknis Database:</b> Aplikasi ini otomatis menyimpan seluruh data (Profil Sekolah, Guru, Siswa, Mapel, Bank Soal, dan Nilai) ke tabel <code>school_kv_store</code>, <code>soal</code>, dan <code>hasil_ujian</code> di Supabase Anda. Jika tabel <code>school_kv_store</code> belum dibuat di SQL Editor Supabase, jalankan perintah SQL berikut sekali saja:
+            <b>Catatan Teknis Database:</b> Aplikasi ini otomatis menyimpan seluruh data (Profil Sekolah, Guru, Siswa, Mapel, Jadwal &amp; Timer Ujian, Bank Soal, dan Nilai) ke tabel <code>school_kv_store</code>, <code>soal</code>, dan <code>hasil_ujian</code> di Supabase Anda. Jika tabel <code>school_kv_store</code> belum dibuat di SQL Editor Supabase, jalankan perintah SQL berikut sekali saja:
           </p>
           <pre class="sql-box">CREATE TABLE IF NOT EXISTS public.school_kv_store (
   key TEXT PRIMARY KEY,
@@ -687,6 +735,126 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         </div>
       </div>
     </main>
+  </div>
+
+  <!-- ==================== MODAL PENGATURAN JADWAL & TIMER MAPEL ==================== -->
+  <div id="modal-pengaturan-waktu" class="modal hidden" style="z-index: 1260;">
+    <div class="modal-content" style="max-width:560px;">
+      <div class="modal-header-bar">
+        <h3>⏳ Atur Jadwal &amp; Timer Pengerjaan Soal</h3>
+        <button type="button" class="btn-close-icon" data-close="modal-pengaturan-waktu">✕</button>
+      </div>
+      <form id="form-pengaturan-waktu">
+        <div class="grid-2">
+          <div>
+            <label for="waktu-kelas-select">Jenjang Kelas</label>
+            <select id="waktu-kelas-select" required></select>
+          </div>
+          <div>
+            <label for="waktu-mapel-select">Mata Pelajaran</label>
+            <select id="waktu-mapel-select" required></select>
+          </div>
+        </div>
+
+        <!-- BAGIAN 1: MODE BATAS TANGGAL PENGERJAAN -->
+        <div class="section-box">
+          <label style="margin-top:0;color:#38bdf8;">📅 1. Mode Batas Tanggal &amp; Jam Pengerjaan</label>
+          <label class="radio-card-option">
+            <input type="radio" name="mode_tanggal_ujian" value="bebas" checked />
+            <div>
+              <strong>🌐 Bebas / Terbuka Setiap Saat</strong>
+              <div class="subtitle-sm">Siswa dapat mengerjakan ujian kapan saja tanpa batasan tanggal atau jam.</div>
+            </div>
+          </label>
+          <label class="radio-card-option">
+            <input type="radio" name="mode_tanggal_ujian" value="terjadwal" />
+            <div>
+              <strong>🗓️ Batasi Selama Kurun Tanggal &amp; Jam Tertentu</strong>
+              <div class="subtitle-sm">Siswa hanya dapat masuk mulai Waktu Mulai hingga sebelum Deadline berakhir.</div>
+            </div>
+          </label>
+
+          <div id="box-input-tanggal-ujian" class="grid-2 hidden" style="margin-top:10px;">
+            <div>
+              <label for="inp-waktu-mulai">Waktu Mulai Dibuka</label>
+              <input type="datetime-local" id="inp-waktu-mulai" />
+            </div>
+            <div>
+              <label for="inp-waktu-deadline">Batas Akhir Pengerjaan (Deadline)</label>
+              <input type="datetime-local" id="inp-waktu-deadline" />
+            </div>
+          </div>
+        </div>
+
+        <!-- BAGIAN 2: MODE DURASI TIMER PENGERJAAN SOAL -->
+        <div class="section-box">
+          <label style="margin-top:0;color:#facc15;">⏱️ 2. Mode Durasi Timer Pengerjaan Soal</label>
+          <label class="radio-card-option">
+            <input type="radio" name="mode_timer_ujian" value="tanpa_batas" checked />
+            <div>
+              <strong>♾️ Tanpa Batas Timer</strong>
+              <div class="subtitle-sm">Siswa mengerjakan soal dengan tenang sampai seluruh misi selesai dijawab.</div>
+            </div>
+          </label>
+          <label class="radio-card-option">
+            <input type="radio" name="mode_timer_ujian" value="timer" />
+            <div>
+              <strong>⏳ Batasi Durasi Waktu (Menit)</strong>
+              <div class="subtitle-sm">Hitung mundur aktif di layar siswa dan otomatis mengumpulkan jawaban saat mencapai 00:00.</div>
+            </div>
+          </label>
+
+          <div id="box-input-durasi-menit" class="hidden" style="margin-top:10px;">
+            <label>Pilihan Cepat Durasi (Menit):</label>
+            <div class="quick-timer-row">
+              <button type="button" class="btn-quick-min" data-menit="15">15 Menit</button>
+              <button type="button" class="btn-quick-min" data-menit="30">30 Menit</button>
+              <button type="button" class="btn-quick-min" data-menit="45">45 Menit</button>
+              <button type="button" class="btn-quick-min" data-menit="60">60 Menit</button>
+              <button type="button" class="btn-quick-min" data-menit="90">90 Menit</button>
+            </div>
+            <label for="inp-durasi-menit">Atau Input Durasi Bebas (Menit):</label>
+            <input type="number" id="inp-durasi-menit" min="1" max="360" value="30" placeholder="Contoh: 45" />
+          </div>
+        </div>
+
+        <div class="aksi-form-between">
+          <button type="button" class="btn-secondary" data-close="modal-pengaturan-waktu">Batal</button>
+          <button type="submit" class="btn-success">💾 Simpan Jadwal &amp; Timer ke Database</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- ==================== MODAL EDIT PROFIL GURU (TANPA UBAH MAPEL/KELAS) ==================== -->
+  <div id="modal-profil-guru-mandiri" class="modal hidden">
+    <div class="modal-content" style="max-width:480px;">
+      <div class="modal-header-bar">
+        <h3>✏️ Edit Nama, NIP &amp; PIN Guru</h3>
+        <button type="button" class="btn-close-icon" data-close="modal-profil-guru-mandiri">✕</button>
+      </div>
+      <form id="form-profil-guru-mandiri">
+        <label for="inp-mandiri-guru-nama">Nama Lengkap Ustadz / Guru</label>
+        <input type="text" id="inp-mandiri-guru-nama" required />
+        <div class="grid-2">
+          <div>
+            <label for="inp-mandiri-guru-nip">NIP / Kode Guru</label>
+            <input type="text" id="inp-mandiri-guru-nip" />
+          </div>
+          <div>
+            <label for="inp-mandiri-guru-pin">PIN Login Guru</label>
+            <input type="text" id="inp-mandiri-guru-pin" required />
+          </div>
+        </div>
+        <p class="subtitle-sm" style="margin-top:10px;">
+          ℹ️ <b>Catatan:</b> Penambahan atau perubahan jenjang kelas dan mata pelajaran yang diampu hanya dapat diatur melalui akun Kepala Sekolah / Admin.
+        </p>
+        <div class="aksi-form-between">
+          <button type="button" class="btn-secondary" data-close="modal-profil-guru-mandiri">Batal</button>
+          <button type="submit" class="btn-success">💾 Simpan Profil Saya</button>
+        </div>
+      </form>
+    </div>
   </div>
 
   <!-- ==================== MODAL TAMBAH / EDIT MATA PELAJARAN PER KELAS ==================== -->
@@ -767,11 +935,11 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
     </div>
   </div>
 
-  <!-- ==================== MODAL TAMBAH / EDIT GURU ==================== -->
+  <!-- ==================== MODAL TAMBAH / EDIT GURU (KHUSUS ADMIN) ==================== -->
   <div id="modal-guru" class="modal hidden">
     <div class="modal-content">
       <div class="modal-header-bar">
-        <h3 id="judul-modal-guru">👨‍🏫 Tambah / Edit Data Guru</h3>
+        <h3 id="judul-modal-guru">👨‍🏫 Tambah / Edit Data Guru &amp; Penugasan Mapel</h3>
         <button type="button" class="btn-close-icon" data-close="modal-guru">✕</button>
       </div>
       <form id="form-guru">
@@ -790,7 +958,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
             <input type="text" id="inp-guru-pin" required placeholder="Contoh: 1234" />
           </div>
         </div>
-        <label>Pilih Mata Pelajaran &amp; Kelas yang Diampu (Bisa Lintas Kelas):</label>
+        <label>Tentukan Mata Pelajaran &amp; Kelas yang Diampu Guru Ini (Khusus Admin):</label>
         <div id="modal-guru-matrix" style="max-height:320px;overflow-y:auto;margin-top:6px;"></div>
         <div class="aksi-form-between">
           <button type="button" class="btn-secondary" data-close="modal-guru">Batal</button>
@@ -844,18 +1012,11 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
         <div class="grid-3">
           <div>
-            <label for="soal-kelas">Jenjang Kelas</label>
-            <select id="soal-kelas" required>
-              <option value="Kelas 1">Kelas 1</option>
-              <option value="Kelas 2">Kelas 2</option>
-              <option value="Kelas 3">Kelas 3</option>
-              <option value="Kelas 4">Kelas 4</option>
-              <option value="Kelas 5">Kelas 5</option>
-              <option value="Kelas 6">Kelas 6</option>
-            </select>
+            <label for="soal-kelas">Jenjang Kelas (Sesuai Penugasan)</label>
+            <select id="soal-kelas" required></select>
           </div>
           <div>
-            <label for="soal-mapel">Mata Pelajaran</label>
+            <label for="soal-mapel">Mata Pelajaran (Sesuai Penugasan)</label>
             <select id="soal-mapel" required></select>
           </div>
           <div>
@@ -1052,6 +1213,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           alamat: 'Blora, Jawa Tengah',
         },
         mapelPerKelas: buatDefaultMapelPerKelas(),
+        examSchedules: {}, // Key: "Kelas X::Nama Mapel" -> { modeTanggal: 'bebas'|'terjadwal', waktuMulai: '', waktuSelesai: '', modeTimer: 'tanpa_batas'|'timer', durasiMenit: 30 }
         teachers: [
           {
             id: 'guru_1',
@@ -1078,6 +1240,85 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
       let currentSession = null;
 
+      function getScheduleKey(kelas, mapel) {
+        return `${kelas}::${mapel}`;
+      }
+
+      function getJadwalMapel(kelas, mapel) {
+        const key = getScheduleKey(kelas, mapel);
+        const raw = (state.examSchedules && state.examSchedules[key]) || {};
+        return {
+          modeTanggal: raw.modeTanggal === 'terjadwal' ? 'terjadwal' : 'bebas',
+          waktuMulai: raw.waktuMulai || '',
+          waktuSelesai: raw.waktuSelesai || '',
+          modeTimer: raw.modeTimer === 'timer' ? 'timer' : 'tanpa_batas',
+          durasiMenit: Number(raw.durasiMenit) > 0 ? Number(raw.durasiMenit) : 30,
+        };
+      }
+
+      function formatTanggalSingkat(isoStr) {
+        if (!isoStr) return '-';
+        const d = new Date(isoStr);
+        if (isNaN(d.getTime())) return isoStr;
+        return d.toLocaleString('id-ID', {
+          day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+        });
+      }
+
+      function cekStatusAksesJadwal(kelas, mapel) {
+        const cfg = getJadwalMapel(kelas, mapel);
+        const infoDurasi = cfg.modeTimer === 'timer'
+          ? `⏱️ Timer ${cfg.durasiMenit} Menit`
+          : '♾️ Tanpa Batas Timer';
+
+        if (cfg.modeTanggal !== 'terjadwal') {
+          return {
+            diizinkan: true,
+            statusKode: 'AKTIF',
+            labelTanggal: '🌐 Terbuka Setiap Saat',
+            labelTimer: infoDurasi,
+            pesanBlokir: '',
+            cfg,
+          };
+        }
+
+        const now = Date.now();
+        const tMulai = cfg.waktuMulai ? new Date(cfg.waktuMulai).getTime() : null;
+        const tSelesai = cfg.waktuSelesai ? new Date(cfg.waktuSelesai).getTime() : null;
+        const rentangText = `${formatTanggalSingkat(cfg.waktuMulai)} s/d ${formatTanggalSingkat(cfg.waktuSelesai)}`;
+
+        if (tMulai && now < tMulai) {
+          return {
+            diizinkan: false,
+            statusKode: 'BELUM_MULAI',
+            labelTanggal: `⏳ Dibuka: ${formatTanggalSingkat(cfg.waktuMulai)}`,
+            labelTimer: infoDurasi,
+            pesanBlokir: `Ujian ${mapel} (${kelas}) belum dibuka.\nJadwal mulai: ${formatTanggalSingkat(cfg.waktuMulai)}.`,
+            cfg,
+          };
+        }
+
+        if (tSelesai && now > tSelesai) {
+          return {
+            diizinkan: false,
+            statusKode: 'BERAKHIR',
+            labelTanggal: `🔒 Ditutup: ${formatTanggalSingkat(cfg.waktuSelesai)}`,
+            labelTimer: infoDurasi,
+            pesanBlokir: `Batas waktu pengerjaan ${mapel} (${kelas}) telah berakhir pada ${formatTanggalSingkat(cfg.waktuSelesai)}.`,
+            cfg,
+          };
+        }
+
+        return {
+          diizinkan: true,
+          statusKode: 'AKTIF',
+          labelTanggal: `🟢 Aktif (${rentangText})`,
+          labelTimer: infoDurasi,
+          pesanBlokir: '',
+          cfg,
+        };
+      }
+
       function gabungkanDataAman(saved, timpaPenuh = false) {
         if (!saved || typeof saved !== 'object') return;
         if (saved.updatedAt) state.updatedAt = Math.max(state.updatedAt || 0, saved.updatedAt);
@@ -1092,6 +1333,13 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
               state.mapelPerKelas[k] = saved.mapelPerKelas[k];
             }
           });
+        }
+        if (saved.examSchedules && typeof saved.examSchedules === 'object') {
+          if (timpaPenuh) {
+            state.examSchedules = { ...saved.examSchedules };
+          } else {
+            state.examSchedules = { ...state.examSchedules, ...saved.examSchedules };
+          }
         }
         if (Array.isArray(saved.teachers) && saved.teachers.length > 0) {
           state.teachers = saved.teachers.map((t) => ({ ...t, pin: t.pin || '1234' }));
@@ -1224,7 +1472,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
           setDbBadge('online', '🟢 Tersimpan di Database Supabase');
           if (tampilkanAlert) {
-            alert('✅ SELURUH DATA BERHASIL DIAMANKAN KE DATABASE SUPABASE!\n(Profil Sekolah, Guru, Siswa, Mapel, Bank Soal, dan Rekap Nilai)');
+            alert('✅ SELURUH DATA BERHASIL DIAMANKAN KE DATABASE SUPABASE!\n(Profil Sekolah, Guru, Siswa, Mapel, Jadwal & Timer, Bank Soal, dan Rekap Nilai)');
           }
           return true;
         } catch (err) {
@@ -1463,6 +1711,59 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         return null;
       }
 
+      /* ==================== TIMER HITUNG MUNDUR SISWA ==================== */
+      let timerIntervalId = null;
+      let sisaDetikUjian = 0;
+
+      function hentikanTimerUjian() {
+        if (timerIntervalId) {
+          clearInterval(timerIntervalId);
+          timerIntervalId = null;
+        }
+        const timerEl = document.getElementById('siswa-timer-display');
+        if (timerEl) {
+          timerEl.classList.add('hidden');
+          timerEl.classList.remove('warning-yellow', 'danger-red');
+        }
+      }
+
+      function formatMenitDetik(totalDetik) {
+        const m = Math.floor(Math.max(0, totalDetik) / 60);
+        const s = Math.max(0, totalDetik) % 60;
+        return `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+      }
+
+      function perbaruiTampilanTimer() {
+        const timerEl = document.getElementById('siswa-timer-display');
+        if (!timerEl) return;
+        timerEl.classList.remove('warning-yellow', 'danger-red');
+        if (sisaDetikUjian <= 60) {
+          timerEl.classList.add('danger-red');
+        } else if (sisaDetikUjian <= 300) {
+          timerEl.classList.add('warning-yellow');
+        }
+        timerEl.textContent = `⏱️ Sisa Waktu: ${formatMenitDetik(sisaDetikUjian)}`;
+      }
+
+      function mulaiTimerUjian(durasiMenit) {
+        hentikanTimerUjian();
+        sisaDetikUjian = Math.max(1, Math.round(durasiMenit * 60));
+        const timerEl = document.getElementById('siswa-timer-display');
+        if (timerEl) timerEl.classList.remove('hidden');
+        perbaruiTampilanTimer();
+
+        timerIntervalId = setInterval(() => {
+          sisaDetikUjian--;
+          perbaruiTampilanTimer();
+          if (sisaDetikUjian <= 0) {
+            hentikanTimerUjian();
+            alert('⏰ WAKTU HABIS (00:00)!\nJawaban Anda dikumpulkan dan dinilai secara otomatis oleh sistem.');
+            selesaikanMisiSiswa(true, true);
+          }
+        }, 1000);
+      }
+
+      /* ==================== KUNCI LAYAR OTOMATIS SISWA ==================== */
       let ujianSedangTerkunci = false;
       let pelanggaranKeluar = 0;
 
@@ -1492,6 +1793,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
       function nonaktifkanKunciLayarOtomatis() {
         ujianSedangTerkunci = false;
+        hentikanTimerUjian();
         document.getElementById('lock-overlay-alert').classList.add('hidden');
         document.getElementById('session-bar').classList.remove('hidden');
         document.getElementById('btn-db-status').classList.remove('hidden');
@@ -1561,6 +1863,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         }
       });
 
+      /* ==================== PORTAL LOGIN ROLE ==================== */
       let selectedLoginRole = 'murid';
 
       function populateFormLoginOptions() {
@@ -1632,15 +1935,22 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           renderBriefingSiswa();
         } else if (sessionObj.role === 'guru') {
           state.activeGuruId = sessionObj.guruId;
-          document.getElementById('session-user-role').textContent = 'Role: Ustadz / Guru';
+          document.getElementById('session-user-role').textContent = sessionObj.fromAdmin
+            ? 'Mode Shortcut Admin -> Guru'
+            : 'Role: Ustadz / Guru';
+          document.getElementById('btn-kembali-admin-dari-guru').classList.toggle('hidden', !sessionObj.fromAdmin);
           document.getElementById('view-guru').classList.remove('hidden');
-          renderPanelGuru();
+          renderPanelGuru(sessionObj.preselectKelas || null, sessionObj.preselectMapel || null);
         } else if (sessionObj.role === 'admin') {
           document.getElementById('session-user-role').textContent = 'Role: Admin / Kepala Sekolah';
           document.getElementById('view-admin').classList.remove('hidden');
           renderPanelAdmin();
         }
       }
+
+      document.getElementById('btn-kembali-admin-dari-guru').addEventListener('click', () => {
+        masukKeSesiRole({ role: 'admin', nama: state.adminProfile.nama });
+      });
 
       document.getElementById('form-login-murid').addEventListener('submit', (e) => {
         e.preventDefault();
@@ -1665,7 +1975,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           return;
         }
         document.getElementById('login-guru-pin').value = '';
-        masukKeSesiRole({ role: 'guru', nama: guru.nama, guruId: guru.id });
+        masukKeSesiRole({ role: 'guru', nama: guru.nama, guruId: guru.id, fromAdmin: false });
       });
 
       document.getElementById('form-login-admin').addEventListener('submit', (e) => {
@@ -1697,6 +2007,141 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         });
       });
 
+      /* ==================== PENGATURAN JADWAL & TIMER MAPEL ==================== */
+      let waktuAllowedAssignments = [];
+
+      function syncTampilanFormWaktu() {
+        const modeTanggal = document.querySelector('input[name="mode_tanggal_ujian"]:checked')?.value || 'bebas';
+        const modeTimer = document.querySelector('input[name="mode_timer_ujian"]:checked')?.value || 'tanpa_batas';
+        document.getElementById('box-input-tanggal-ujian').classList.toggle('hidden', modeTanggal !== 'terjadwal');
+        document.getElementById('box-input-durasi-menit').classList.toggle('hidden', modeTimer !== 'timer');
+      }
+
+      function muatNilaiJadwalKeModalWaktu(kelas, mapel) {
+        const cfg = getJadwalMapel(kelas, mapel);
+        document.querySelectorAll('input[name="mode_tanggal_ujian"]').forEach((r) => {
+          r.checked = r.value === cfg.modeTanggal;
+        });
+        document.getElementById('inp-waktu-mulai').value = cfg.waktuMulai || '';
+        document.getElementById('inp-waktu-deadline').value = cfg.waktuSelesai || '';
+
+        document.querySelectorAll('input[name="mode_timer_ujian"]').forEach((r) => {
+          r.checked = r.value === cfg.modeTimer;
+        });
+        document.getElementById('inp-durasi-menit').value = cfg.durasiMenit || 30;
+        document.querySelectorAll('.btn-quick-min').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.menit) === Number(cfg.durasiMenit));
+        });
+        syncTampilanFormWaktu();
+      }
+
+      function bukaModalPengaturanWaktu(kelasInit, mapelInit, allowedList = null) {
+        const selKelas = document.getElementById('waktu-kelas-select');
+        const selMapel = document.getElementById('waktu-mapel-select');
+
+        if (Array.isArray(allowedList) && allowedList.length > 0) {
+          waktuAllowedAssignments = allowedList;
+        } else {
+          const allPairs = [];
+          DAFTAR_KELAS.forEach((k) => {
+            (state.mapelPerKelas[k] || []).forEach((m) => allPairs.push({ kelas: k, mapel: m.nama }));
+          });
+          waktuAllowedAssignments = allPairs;
+        }
+
+        const kelasUnik = DAFTAR_KELAS.filter((k) => waktuAllowedAssignments.some((a) => a.kelas === k));
+        selKelas.innerHTML = '';
+        kelasUnik.forEach((k) => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = `📘 ${k}`;
+          selKelas.appendChild(opt);
+        });
+        selKelas.value = kelasUnik.includes(kelasInit) ? kelasInit : (kelasUnik[0] || '');
+
+        function populateMapelWaktu() {
+          const kAktif = selKelas.value;
+          const mapels = waktuAllowedAssignments.filter((a) => a.kelas === kAktif).map((a) => a.mapel);
+          selMapel.innerHTML = '';
+          mapels.forEach((m) => {
+            const opt = document.createElement('option');
+            opt.value = m;
+            opt.textContent = `🪐 ${m}`;
+            selMapel.appendChild(opt);
+          });
+          if (mapels.includes(mapelInit)) selMapel.value = mapelInit;
+          muatNilaiJadwalKeModalWaktu(selKelas.value, selMapel.value);
+        }
+
+        selKelas.onchange = populateMapelWaktu;
+        selMapel.onchange = () => muatNilaiJadwalKeModalWaktu(selKelas.value, selMapel.value);
+
+        populateMapelWaktu();
+        document.getElementById('modal-pengaturan-waktu').classList.remove('hidden');
+      }
+
+      document.querySelectorAll('input[name="mode_tanggal_ujian"]').forEach((r) => {
+        r.addEventListener('change', syncTampilanFormWaktu);
+      });
+      document.querySelectorAll('input[name="mode_timer_ujian"]').forEach((r) => {
+        r.addEventListener('change', syncTampilanFormWaktu);
+      });
+      document.querySelectorAll('.btn-quick-min').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const m = Number(btn.dataset.menit);
+          document.getElementById('inp-durasi-menit').value = m;
+          document.querySelectorAll('.btn-quick-min').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+
+      document.getElementById('form-pengaturan-waktu').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const kelas = document.getElementById('waktu-kelas-select').value;
+        const mapel = document.getElementById('waktu-mapel-select').value;
+        const modeTanggal = document.querySelector('input[name="mode_tanggal_ujian"]:checked')?.value || 'bebas';
+        const waktuMulai = document.getElementById('inp-waktu-mulai').value;
+        const waktuSelesai = document.getElementById('inp-waktu-deadline').value;
+        const modeTimer = document.querySelector('input[name="mode_timer_ujian"]:checked')?.value || 'tanpa_batas';
+        const durasiMenit = parseInt(document.getElementById('inp-durasi-menit').value || '30', 10);
+
+        if (!kelas || !mapel) {
+          alert('Pilih kelas dan mata pelajaran terlebih dahulu.');
+          return;
+        }
+
+        if (modeTanggal === 'terjadwal') {
+          if (!waktuMulai || !waktuSelesai) {
+            alert('Harap tentukan Waktu Mulai Dibuka dan Batas Akhir Pengerjaan (Deadline).');
+            return;
+          }
+          if (new Date(waktuSelesai).getTime() <= new Date(waktuMulai).getTime()) {
+            alert('Batas Akhir Pengerjaan (Deadline) harus lebih akhir daripada Waktu Mulai Dibuka.');
+            return;
+          }
+        }
+
+        if (modeTimer === 'timer' && (!durasiMenit || durasiMenit < 1)) {
+          alert('Masukkan durasi timer minimal 1 menit.');
+          return;
+        }
+
+        const key = getScheduleKey(kelas, mapel);
+        state.examSchedules[key] = {
+          modeTanggal,
+          waktuMulai: modeTanggal === 'terjadwal' ? waktuMulai : '',
+          waktuSelesai: modeTanggal === 'terjadwal' ? waktuSelesai : '',
+          modeTimer,
+          durasiMenit: modeTimer === 'timer' ? durasiMenit : 30,
+        };
+
+        await saveState();
+        document.getElementById('modal-pengaturan-waktu').classList.add('hidden');
+        refreshSemuaTampilan();
+        alert(`✅ Pengaturan Jadwal & Timer untuk ${mapel} (${kelas}) berhasil disimpan ke Database!`);
+      });
+
+      /* ==================== MASTER MAPEL PER KELAS (ADMIN) ==================== */
       function bukaModalMapelKelas(kelas, indexEdit = -1) {
         const modalEl = document.getElementById('modal-mapel-kelas');
         if (!modalEl) return;
@@ -1727,6 +2172,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         state.teachers.forEach((t) => {
           t.assignments = (t.assignments || []).filter((a) => !(a.kelas === kelas && a.mapel === target.nama));
         });
+        delete state.examSchedules[getScheduleKey(kelas, target.nama)];
         await saveState();
         refreshSemuaTampilan();
       }
@@ -1757,6 +2203,11 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           state.soalList = state.soalList.map((s) =>
             s.kelas === kelas && s.mapel === namaLama ? { ...s, mapel: namaBaru } : s
           );
+          const oldSchedKey = getScheduleKey(kelas, namaLama);
+          if (state.examSchedules[oldSchedKey]) {
+            state.examSchedules[getScheduleKey(kelas, namaBaru)] = state.examSchedules[oldSchedKey];
+            delete state.examSchedules[oldSchedKey];
+          }
         } else {
           const warna = WARNA_PLANET_PALETTE[list.length % WARNA_PLANET_PALETTE.length];
           list.push({ nama: namaBaru, ikon, warna });
@@ -1840,6 +2291,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         return result;
       }
 
+      /* ==================== PANEL ADMIN / KEPALA SEKOLAH ==================== */
       function renderProfilAdminHeader() {
         document.getElementById('header-nama-sekolah').textContent = `🚀 ${state.adminProfile.sekolah} — Space CBT`;
         document.getElementById('admin-nama-display').textContent = state.adminProfile.nama;
@@ -1874,14 +2326,16 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         alert('✅ Profil & PIN Kepala Sekolah berhasil disimpan ke Database!');
       });
 
-      ['guru', 'nilai', 'siswa', 'mapel', 'db'].forEach((sub) => {
+      const ADMIN_TABS = ['guru', 'monitoring', 'nilai', 'siswa', 'mapel', 'db'];
+      ADMIN_TABS.forEach((sub) => {
         document.getElementById(`subtab-admin-${sub}`).addEventListener('click', () => {
-          ['guru', 'nilai', 'siswa', 'mapel', 'db'].forEach((x) => {
+          ADMIN_TABS.forEach((x) => {
             document.getElementById(`subtab-admin-${x}`).classList.remove('active');
             document.getElementById(`panel-admin-${x}`).classList.add('hidden');
           });
           document.getElementById(`subtab-admin-${sub}`).classList.add('active');
           document.getElementById(`panel-admin-${sub}`).classList.remove('hidden');
+          if (sub === 'monitoring') renderMonitoringAdmin();
           if (sub === 'nilai') renderPanelNilaiAdmin();
           if (sub === 'siswa') renderDaftarSiswaAdmin();
           if (sub === 'mapel') renderDaftarMapelAdmin();
@@ -1891,10 +2345,88 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       function renderPanelAdmin() {
         renderProfilAdminHeader();
         renderDaftarGuruAdmin();
+        renderMonitoringAdmin();
         renderPanelNilaiAdmin();
         renderDaftarSiswaAdmin();
         renderDaftarMapelAdmin();
       }
+
+      /* KARTU MONITORING SOAL, JADWAL & TIMER DI PANEL ADMIN */
+      function renderMonitoringAdmin() {
+        const container = document.getElementById('daftar-monitoring-admin');
+        if (!container) return;
+        const filterKelas = document.getElementById('admin-monitoring-kelas')?.value || 'ALL';
+        container.innerHTML = '';
+
+        const kelasList = filterKelas === 'ALL' ? DAFTAR_KELAS : [filterKelas];
+        let totalKartu = 0;
+
+        kelasList.forEach((kelas) => {
+          const mapelsDiKelas = state.mapelPerKelas[kelas] || [];
+          mapelsDiKelas.forEach((m) => {
+            const guruPengampu = state.teachers.find((t) =>
+              (t.assignments || []).some((a) => a.kelas === kelas && a.mapel === m.nama)
+            );
+            const jmlSoal = state.soalList.filter((s) => s.kelas === kelas && s.mapel === m.nama).length;
+            if (!guruPengampu && jmlSoal === 0) return;
+
+            totalKartu++;
+            const akses = cekStatusAksesJadwal(kelas, m.nama);
+            const badgeStatus = akses.statusKode === 'AKTIF'
+              ? `<span class="badge-tag badge-ok">${akses.labelTanggal}</span>`
+              : `<span class="badge-tag badge-err">${akses.labelTanggal}</span>`;
+
+            const card = document.createElement('div');
+            card.className = 'item-card';
+            card.innerHTML = `
+              <div class="item-header">
+                <div>
+                  <strong>${m.ikon} ${escapeHtml(m.nama)}</strong>
+                  <span class="badge-tag badge-kelas">📘 ${escapeHtml(kelas)}</span>
+                  <span class="badge-tag">📚 ${jmlSoal} Soal</span>
+                  ${badgeStatus}
+                  <span class="badge-tag badge-warn">${akses.labelTimer}</span>
+                </div>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button type="button" class="btn-warning-xs btn-admin-set-waktu">⏳ Atur Jadwal &amp; Timer</button>
+                  <button type="button" class="btn-primary-xs btn-admin-shortcut-guru">👨‍🏫 Shortcut Kelola Soal Guru</button>
+                </div>
+              </div>
+              <div class="subtitle-sm">
+                <b>Ustadz / Guru Pengampu:</b> ${guruPengampu ? escapeHtml(guruPengampu.nama) : '<span style="color:#f59e0b;">Belum ditugaskan ke guru</span>'}
+              </div>
+            `;
+
+            card.querySelector('.btn-admin-set-waktu').addEventListener('click', () => {
+              bukaModalPengaturanWaktu(kelas, m.nama, null);
+            });
+
+            card.querySelector('.btn-admin-shortcut-guru').addEventListener('click', () => {
+              const targetGuru = guruPengampu || state.teachers[0];
+              if (!targetGuru) {
+                alert('Tambahkan data guru terlebih dahulu.');
+                return;
+              }
+              masukKeSesiRole({
+                role: 'guru',
+                nama: targetGuru.nama,
+                guruId: targetGuru.id,
+                fromAdmin: true,
+                preselectKelas: kelas,
+                preselectMapel: m.nama,
+              });
+            });
+
+            container.appendChild(card);
+          });
+        });
+
+        if (totalKartu === 0) {
+          container.innerHTML = '<p class="subtitle-sm">Belum ada mata pelajaran aktif yang ditugaskan kepada guru pada filter kelas ini.</p>';
+        }
+      }
+
+      document.getElementById('admin-monitoring-kelas').addEventListener('change', renderMonitoringAdmin);
 
       function renderDaftarMapelAdmin() {
         const container = document.getElementById('daftar-mapel-per-kelas-admin');
@@ -1956,13 +2488,17 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
                 <strong>👨‍🏫 ${escapeHtml(g.nama)}</strong>
                 <span class="subtitle-sm" style="margin-left:8px;">NIP: ${escapeHtml(g.nip || '-')} • PIN Login: <b>${escapeHtml(g.pin || '1234')}</b></span>
               </div>
-              <div>
-                <button type="button" class="btn-warning btn-edit-guru" style="padding:5px 11px;font-size:0.8rem;">✏️ Edit Guru &amp; Mapel</button>
-                ${state.teachers.length > 1 ? '<button type="button" class="btn-danger-xs btn-del-guru" style="margin-left:5px;">🗑️ Hapus</button>' : ''}
+              <div style="display:flex;gap:5px;flex-wrap:wrap;">
+                <button type="button" class="btn-primary-xs btn-shortcut-guru">🚀 Masuk Panel Guru</button>
+                <button type="button" class="btn-warning btn-edit-guru" style="padding:5px 11px;font-size:0.8rem;">✏️ Atur Kelas, Mapel &amp; PIN</button>
+                ${state.teachers.length > 1 ? '<button type="button" class="btn-danger-xs btn-del-guru">🗑️ Hapus</button>' : ''}
               </div>
             </div>
-            <div>${tags || '<span class="subtitle-sm">Belum ada mapel dipilih</span>'}</div>
+            <div>${tags || '<span class="subtitle-sm">Belum ada mapel/kelas ditugaskan</span>'}</div>
           `;
+          div.querySelector('.btn-shortcut-guru').addEventListener('click', () => {
+            masukKeSesiRole({ role: 'guru', nama: g.nama, guruId: g.id, fromAdmin: true });
+          });
           div.querySelector('.btn-edit-guru').addEventListener('click', () => bukaModalGuru(g));
           const delBtn = div.querySelector('.btn-del-guru');
           if (delBtn) {
@@ -1981,7 +2517,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
       function bukaModalGuru(guru = null) {
         document.getElementById('guru-edit-id').value = guru ? guru.id : '';
-        document.getElementById('judul-modal-guru').textContent = guru ? '✏️ Edit Profil Guru, PIN & Mapel Diampu' : '➕ Tambah Ustadz / Guru Baru';
+        document.getElementById('judul-modal-guru').textContent = guru ? '✏️ Edit Profil Guru, PIN & Penugasan Mapel' : '➕ Tambah Ustadz / Guru Baru';
         document.getElementById('inp-guru-nama').value = guru ? guru.nama : '';
         document.getElementById('inp-guru-nip').value = guru ? (guru.nip || '') : '';
         document.getElementById('inp-guru-pin').value = guru ? (guru.pin || '1234') : '1234';
@@ -2016,7 +2552,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           document.getElementById('session-user-name').textContent = nama;
         }
         refreshSemuaTampilan();
-        alert('✅ Data Guru, PIN & Mata Pelajaran berhasil disimpan ke Database!');
+        alert('✅ Data Guru, PIN & Penugasan Mata Pelajaran berhasil disimpan ke Database!');
       });
 
       function renderDaftarSiswaAdmin() {
@@ -2104,48 +2640,139 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         alert('✅ Data Siswa berhasil disimpan ke Database!');
       });
 
+      /* ==================== PANEL USTADZ / GURU (KELAS & MAPEL TERKUNCI OLEH ADMIN) ==================== */
       function getGuruAktif() {
         return state.teachers.find((t) => t.id === state.activeGuruId) || state.teachers[0];
       }
 
-      function renderPanelGuru() {
+      function perbaruiInfoJadwalGuruBar() {
+        const bar = document.getElementById('info-jadwal-guru-bar');
+        const guru = getGuruAktif();
+        if (!bar || !guru) return;
+
+        const assignments = guru.assignments || [];
+        if (!assignments.length) {
+          bar.innerHTML = '<span class="subtitle-sm">⚠️ Belum ada jenjang kelas dan mata pelajaran yang ditugaskan kepada Anda oleh Kepala Sekolah / Admin.</span>';
+          return;
+        }
+
+        const fKelas = document.getElementById('filter-kelas-guru').value;
+        const fMapel = document.getElementById('filter-mapel-guru').value;
+
+        const targetAssign = assignments.find((a) =>
+          (fKelas === 'ALL' || a.kelas === fKelas) && (fMapel === 'ALL' || a.mapel === fMapel)
+        ) || assignments[0];
+
+        const akses = cekStatusAksesJadwal(targetAssign.kelas, targetAssign.mapel);
+        bar.innerHTML = `
+          <div class="flex-between">
+            <div>
+              <span style="font-size:0.84rem;font-weight:700;color:#38bdf8;">⏳ Status Jadwal &amp; Timer (${escapeHtml(targetAssign.mapel)} — ${escapeHtml(targetAssign.kelas)}):</span>
+              <span class="badge-tag ${akses.statusKode === 'AKTIF' ? 'badge-ok' : 'badge-err'}" style="margin-left:6px;">${akses.labelTanggal}</span>
+              <span class="badge-tag badge-warn">${akses.labelTimer}</span>
+            </div>
+            <span class="subtitle-sm">Klik <b>⏳ Atur Jadwal &amp; Timer Mapel Ini</b> untuk mengubah.</span>
+          </div>
+        `;
+      }
+
+      function renderPanelGuru(preselectKelas = null, preselectMapel = null) {
         const guru = getGuruAktif();
         if (!guru) return;
 
+        const assignments = guru.assignments || [];
         document.getElementById('guru-nama-display').textContent = guru.nama;
-        const ringkasanMapel = [...new Set((guru.assignments || []).map((a) => `${a.mapel} (${a.kelas})`))].join(', ');
+        const ringkasanMapel = assignments.map((a) => `${a.mapel} (${a.kelas})`).join(', ');
         document.getElementById('guru-info-display').textContent =
-          `NIP/ID: ${guru.nip || '-'} • Diampu: ${ringkasanMapel || 'Belum ada mapel'}`;
+          `NIP/ID: ${guru.nip || '-'} • Penugasan Admin: ${ringkasanMapel || 'Belum ditugaskan oleh Admin'}`;
 
+        const badgesBox = document.getElementById('guru-badges-ampu');
+        badgesBox.innerHTML = assignments.length
+          ? assignments.map((a) => `<span class="badge-tag">🪐 ${escapeHtml(a.mapel)} (${escapeHtml(a.kelas)})</span>`).join('')
+          : '<span class="badge-tag badge-warn">Hubungi Admin untuk pembagian kelas &amp; mapel</span>';
+
+        // Filter Kelas hanya menampilkan kelas yang ditugaskan Admin kepada Guru ini
+        const filterKelas = document.getElementById('filter-kelas-guru');
+        const kelasUnik = DAFTAR_KELAS.filter((k) => assignments.some((a) => a.kelas === k));
+        const prevKelas = preselectKelas || filterKelas.value;
+        filterKelas.innerHTML = '<option value="ALL">Semua Kelas Ditugaskan</option>';
+        kelasUnik.forEach((k) => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = k;
+          filterKelas.appendChild(opt);
+        });
+        if (prevKelas && (prevKelas === 'ALL' || kelasUnik.includes(prevKelas))) {
+          filterKelas.value = prevKelas;
+        }
+
+        // Filter Mapel hanya menampilkan mapel yang ditugaskan Admin kepada Guru ini
         const filterMapel = document.getElementById('filter-mapel-guru');
-        const mapelUnik = [...new Set((guru.assignments || []).map((a) => a.mapel))];
-        filterMapel.innerHTML = '<option value="ALL">Semua Mapel Diampu</option>';
+        const mapelUnik = [...new Set(assignments.map((a) => a.mapel))];
+        const prevMapel = preselectMapel || filterMapel.value;
+        filterMapel.innerHTML = '<option value="ALL">Semua Mapel Ditugaskan</option>';
         mapelUnik.forEach((m) => {
           const opt = document.createElement('option');
-          opt.value = m; opt.textContent = m;
+          opt.value = m;
+          opt.textContent = m;
           filterMapel.appendChild(opt);
         });
+        if (prevMapel && (prevMapel === 'ALL' || mapelUnik.includes(prevMapel))) {
+          filterMapel.value = prevMapel;
+        }
 
         perbaruiDropdownNilaiGuru();
         renderRekapNilaiGuru();
-
-        renderMatrixCheckboxes(
-          document.getElementById('matrix-mapel-guru'),
-          guru.assignments || [],
-          'guru_panel_assign'
-        );
-
+        perbaruiInfoJadwalGuruBar();
         renderDaftarSoalGuru();
       }
 
       document.getElementById('btn-edit-profil-guru').addEventListener('click', () => {
         const guru = getGuruAktif();
-        if (guru) bukaModalGuru(guru);
+        if (!guru) return;
+        document.getElementById('inp-mandiri-guru-nama').value = guru.nama;
+        document.getElementById('inp-mandiri-guru-nip').value = guru.nip || '';
+        document.getElementById('inp-mandiri-guru-pin').value = guru.pin || '1234';
+        document.getElementById('modal-profil-guru-mandiri').classList.remove('hidden');
       });
 
-      ['soal', 'mapel', 'nilai'].forEach((sub) => {
+      document.getElementById('form-profil-guru-mandiri').addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const guru = getGuruAktif();
+        if (!guru) return;
+        const nama = document.getElementById('inp-mandiri-guru-nama').value.trim();
+        const nip = document.getElementById('inp-mandiri-guru-nip').value.trim();
+        const pin = document.getElementById('inp-mandiri-guru-pin').value.trim() || '1234';
+
+        state.teachers = state.teachers.map((t) => (t.id === guru.id ? { ...t, nama, nip, pin } : t));
+        await saveState();
+        document.getElementById('modal-profil-guru-mandiri').classList.add('hidden');
+        if (currentSession?.role === 'guru' && !currentSession.fromAdmin) {
+          document.getElementById('session-user-name').textContent = nama;
+        }
+        refreshSemuaTampilan();
+        alert('✅ Profil & PIN Guru berhasil diperbarui!');
+      });
+
+      document.getElementById('btn-atur-waktu-mapel').addEventListener('click', () => {
+        const guru = getGuruAktif();
+        const assignments = guru?.assignments || [];
+        if (!assignments.length) {
+          alert('Anda belum memiliki penugasan kelas/mapel. Hubungi Kepala Sekolah / Admin terlebih dahulu.');
+          return;
+        }
+        const fKelas = document.getElementById('filter-kelas-guru').value;
+        const fMapel = document.getElementById('filter-mapel-guru').value;
+        const match = assignments.find((a) =>
+          (fKelas === 'ALL' || a.kelas === fKelas) && (fMapel === 'ALL' || a.mapel === fMapel)
+        ) || assignments[0];
+
+        bukaModalPengaturanWaktu(match.kelas, match.mapel, assignments);
+      });
+
+      ['soal', 'nilai'].forEach((sub) => {
         document.getElementById(`subtab-guru-${sub}`).addEventListener('click', () => {
-          ['soal', 'mapel', 'nilai'].forEach((x) => {
+          ['soal', 'nilai'].forEach((x) => {
             document.getElementById(`subtab-guru-${x}`).classList.remove('active');
             document.getElementById(`panel-guru-${x}`).classList.add('hidden');
           });
@@ -2156,16 +2783,6 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
             renderRekapNilaiGuru();
           }
         });
-      });
-
-      document.getElementById('btn-simpan-mapel-guru').addEventListener('click', async () => {
-        const guru = getGuruAktif();
-        if (!guru) return;
-        const assignments = ambilAssignmentsDariMatrix(document.getElementById('matrix-mapel-guru'), 'guru_panel_assign');
-        state.teachers = state.teachers.map((t) => (t.id === guru.id ? { ...t, assignments } : t));
-        await saveState();
-        renderPanelGuru();
-        alert('✅ Pilihan mata pelajaran & kelas berhasil disimpan ke Database!');
       });
 
       function renderDaftarSoalGuru() {
@@ -2231,9 +2848,16 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         });
       }
 
-      document.getElementById('filter-kelas-guru').addEventListener('change', renderDaftarSoalGuru);
-      document.getElementById('filter-mapel-guru').addEventListener('change', renderDaftarSoalGuru);
+      document.getElementById('filter-kelas-guru').addEventListener('change', () => {
+        perbaruiInfoJadwalGuruBar();
+        renderDaftarSoalGuru();
+      });
+      document.getElementById('filter-mapel-guru').addEventListener('change', () => {
+        perbaruiInfoJadwalGuruBar();
+        renderDaftarSoalGuru();
+      });
 
+      /* ==================== MODAL & LOGIKA BUAT / EDIT SOAL ==================== */
       const modalSoal = document.getElementById('modal-soal');
       const formSoal = document.getElementById('form-soal');
       const selectTipe = document.getElementById('tipe-soal');
@@ -2245,6 +2869,26 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         if (box) box.innerHTML = base64Data ? `<img src="${base64Data}" alt="Preview" />` : '';
       }
 
+      function populateKelasFormSoal(kelasPreselect = null) {
+        const guru = getGuruAktif();
+        const assignments = guru?.assignments || [];
+        const selKelas = document.getElementById('soal-kelas');
+        const kelasUnik = DAFTAR_KELAS.filter((k) => assignments.some((a) => a.kelas === k));
+
+        selKelas.innerHTML = '';
+        kelasUnik.forEach((k) => {
+          const opt = document.createElement('option');
+          opt.value = k;
+          opt.textContent = k;
+          selKelas.appendChild(opt);
+        });
+
+        if (kelasPreselect && kelasUnik.includes(kelasPreselect)) {
+          selKelas.value = kelasPreselect;
+        }
+        perbaruiDropdownMapelFormSoal();
+      }
+
       function perbaruiDropdownMapelFormSoal() {
         const guru = getGuruAktif();
         const kelasDipilih = document.getElementById('soal-kelas').value;
@@ -2253,13 +2897,11 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           .filter((a) => a.kelas === kelasDipilih)
           .map((a) => a.mapel);
 
-        const semuaMapelKelas = (state.mapelPerKelas[kelasDipilih] || []).map((m) => m.nama);
-        const sumber = mapelKelasIni.length ? mapelKelasIni : semuaMapelKelas;
-
         selMapel.innerHTML = '';
-        sumber.forEach((m) => {
+        mapelKelasIni.forEach((m) => {
           const opt = document.createElement('option');
-          opt.value = m; opt.textContent = m;
+          opt.value = m;
+          opt.textContent = m;
           selMapel.appendChild(opt);
         });
       }
@@ -2350,6 +2992,12 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       }
 
       function bukaModalSoal(soal = null) {
+        const guru = getGuruAktif();
+        if (!guru || !(guru.assignments || []).length) {
+          alert('Anda belum memiliki penugasan kelas dan mata pelajaran dari Kepala Sekolah / Admin.');
+          return;
+        }
+
         formSoal.reset();
         document.getElementById('list-amunisi-isian').innerHTML = '';
         document.getElementById('list-amunisi-uraian').innerHTML = '';
@@ -2357,8 +3005,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         if (soal) {
           document.getElementById('soal-id').value = soal.id;
           document.getElementById('judul-modal').textContent = '✏️ Edit Soal Misi';
-          document.getElementById('soal-kelas').value = soal.kelas || 'Kelas 1';
-          perbaruiDropdownMapelFormSoal();
+          populateKelasFormSoal(soal.kelas);
           document.getElementById('soal-mapel').value = soal.mapel || '';
           selectTipe.value = soal.tipe;
           document.getElementById('pertanyaan').value = soal.pertanyaan || '';
@@ -2380,11 +3027,14 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         } else {
           document.getElementById('soal-id').value = '';
           document.getElementById('judul-modal').textContent = 'Buat Soal Baru';
-          const guru = getGuruAktif();
-          const firstAssign = guru?.assignments?.[0];
-          document.getElementById('soal-kelas').value = firstAssign ? firstAssign.kelas : 'Kelas 1';
-          perbaruiDropdownMapelFormSoal();
-          if (firstAssign) document.getElementById('soal-mapel').value = firstAssign.mapel;
+          const fKelas = document.getElementById('filter-kelas-guru').value;
+          const fMapel = document.getElementById('filter-mapel-guru').value;
+          const firstAssign = guru.assignments.find((a) =>
+            (fKelas === 'ALL' || a.kelas === fKelas) && (fMapel === 'ALL' || a.mapel === fMapel)
+          ) || guru.assignments[0];
+
+          populateKelasFormSoal(firstAssign.kelas);
+          document.getElementById('soal-mapel').value = firstAssign.mapel;
           setPreviewGambarEditor('preview-gambar-soal', 'data-gambar-soal', '');
           document.getElementById('btn-hapus-gambar-soal').classList.add('hidden');
           ['a', 'b', 'c', 'd'].forEach((k) => setPreviewGambarEditor(`prev-img-${k}`, `data-gambar-${k}`, ''));
@@ -2523,7 +3173,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         const payload = rakitPayloadDariForm();
 
         if (!payload.mapel) {
-          alert('Pilih atau tambahkan mata pelajaran untuk kelas ini terlebih dahulu.');
+          alert('Mata pelajaran tidak valid.');
           return;
         }
         if ((payload.tipe === 'isian' || payload.tipe === 'uraian') && payload.opsi_tambahan.length === 0) {
@@ -2543,6 +3193,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         alert('✅ Soal berhasil disimpan ke Database!');
       });
 
+      /* ==================== KOMPONEN INTERAKTIF SOAL SISWA ==================== */
       function renderKartuInteraktifSiswa(container, soal, nomor, recordJawaban, isPreview, onEksekusiSelesai) {
         const card = document.createElement('div');
         card.className = 'card-panel';
@@ -2746,6 +3397,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         container.appendChild(card);
       }
 
+      /* ==================== ARENA MISI SISWA ==================== */
       let soalMisiSiswa = [];
       let indexSoalAktif = 0;
       let rekamanJawabanSiswa = {};
@@ -2775,20 +3427,35 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         const planetList = masterKelasIni.filter((m) => mapelAktifKelasIni.has(m.nama));
 
         if (!planetList.length) {
-          grid.innerHTML = `<p class="subtitle-sm">Belum ada mata pelajaran yang diaktifkan Ustadz/Guru untuk ${kelasDipilih}.</p>`;
+          grid.innerHTML = `<p class="subtitle-sm">Belum ada mata pelajaran yang diaktifkan untuk ${kelasDipilih}.</p>`;
           return;
         }
 
+        let firstAllowedSelected = false;
+
         planetList.forEach((m, idx) => {
           const jmlSoal = state.soalList.filter((s) => s.kelas === kelasDipilih && s.mapel === m.nama).length;
+          const akses = cekStatusAksesJadwal(kelasDipilih, m.nama);
+
           const card = document.createElement('div');
-          card.className = 'planet-card' + (idx === 0 ? ' selected' : '');
-          if (idx === 0) hiddenMapel.value = m.nama;
+          const shouldSelect = akses.diizinkan ? !firstAllowedSelected : idx === 0 && !firstAllowedSelected;
+          if (akses.diizinkan && !firstAllowedSelected) firstAllowedSelected = true;
+
+          card.className = 'planet-card' + (shouldSelect ? ' selected' : '') + (!akses.diizinkan ? ' locked-schedule' : '');
+          if (shouldSelect) hiddenMapel.value = m.nama;
+
+          const statusWarna = akses.diizinkan ? '#34d399' : '#f87171';
 
           card.innerHTML = `
-            <div class="planet-orb" style="background:${m.warna || WARNA_PLANET_PALETTE[idx % WARNA_PLANET_PALETTE.length]};">${m.ikon}</div>
-            <div class="planet-name">${escapeHtml(m.nama)}</div>
-            <div class="planet-sub">${kelasDipilih} • ${jmlSoal} Misi</div>
+            <div>
+              <div class="planet-orb" style="background:${m.warna || WARNA_PLANET_PALETTE[idx % WARNA_PLANET_PALETTE.length]};">${m.ikon}</div>
+              <div class="planet-name">${escapeHtml(m.nama)}</div>
+              <div class="planet-sub">${kelasDipilih} • ${jmlSoal} Misi</div>
+            </div>
+            <div class="planet-schedule-info">
+              <div style="color:${statusWarna};font-weight:700;">${akses.labelTanggal}</div>
+              <div style="color:#facc15;margin-top:2px;">${akses.labelTimer}</div>
+            </div>
           `;
           card.addEventListener('click', () => {
             document.querySelectorAll('.planet-card').forEach((c) => c.classList.remove('selected'));
@@ -2810,6 +3477,12 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           return;
         }
 
+        const akses = cekStatusAksesJadwal(kelas, mapel);
+        if (!akses.diizinkan) {
+          alert(`⛔ AKSES UJIAN DIBATASI JADWAL!\n\n${akses.pesanBlokir}`);
+          return;
+        }
+
         soalMisiSiswa = state.soalList.filter((s) => s.kelas === kelas && s.mapel === mapel);
         if (!soalMisiSiswa.length) {
           alert(`Belum ada soal yang dibuat guru untuk ${mapel} (${kelas}).`);
@@ -2821,6 +3494,12 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         indexSoalAktif = 0;
 
         aktifkanKunciLayarOtomatis();
+
+        if (akses.cfg.modeTimer === 'timer') {
+          mulaiTimerUjian(akses.cfg.durasiMenit);
+        } else {
+          hentikanTimerUjian();
+        }
 
         document.getElementById('siswa-mulai-card').classList.add('hidden');
         document.getElementById('siswa-ujian-area').classList.remove('hidden');
@@ -2885,7 +3564,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         if (indexSoalAktif < soalMisiSiswa.length - 1) { indexSoalAktif++; renderSoalAktifSiswa(); }
       });
 
-      async function selesaikanMisiSiswa(otomatis = false) {
+      async function selesaikanMisiSiswa(otomatis = false, karenaWaktuHabis = false) {
         if (!otomatis && !confirm('Selesaikan seluruh misi dan buka kunci layar?')) return;
 
         let benar = 0;
@@ -2925,8 +3604,9 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         nonaktifkanKunciLayarOtomatis();
         document.getElementById('siswa-ujian-area').classList.add('hidden');
         document.getElementById('siswa-selesai-card').classList.remove('hidden');
+        const catatanWaktu = karenaWaktuHabis ? ' (Dikumpulkan otomatis karena timer mencapai 00:00).' : '.';
         document.getElementById('pesan-hasil-siswa').textContent =
-          `Astronaut ${pesertaAktif.nama} (${pesertaAktif.kelas}) telah menyelesaikan Planet ${pesertaAktif.mapel}. Nilai otomatis tersimpan ke Database.`;
+          `Astronaut ${pesertaAktif.nama} (${pesertaAktif.kelas}) telah menyelesaikan Planet ${pesertaAktif.mapel}${catatanWaktu} Nilai otomatis tersimpan ke Database.`;
         document.getElementById('skor-akhir-box').textContent =
           `Skor Akhir: ${skor} (${benar} dari ${soalMisiSiswa.length} Misi Tepat) • Pelanggaran Keluar: ${pelanggaranKeluar}x`;
       }
@@ -2939,6 +3619,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         renderBriefingSiswa();
       });
 
+      /* ==================== REKAP NILAI & EXPORT EXCEL ==================== */
       function bangunDataRekapMapel(kelas, mapel) {
         const muridTerdaftar = state.students
           .filter((s) => s.kelas === kelas)
@@ -3000,7 +3681,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         if (statsEl) {
           statsEl.innerHTML = `
             <span class="badge-tag badge-kelas">👥 Total Terdaftar: ${dataRekap.totalMurid}</span>
-            <span class="badge-tag" style="background:rgba(16,185,129,0.2);color:#34d399;border-color:#10b981;">✅ Sudah: ${dataRekap.sudahCount}</span>
+            <span class="badge-tag badge-ok">✅ Sudah: ${dataRekap.sudahCount}</span>
             <span class="badge-tag badge-warn">⏳ Belum: ${dataRekap.belumCount}</span>
             <span class="badge-tag">📈 Rata-rata Nilai: ${dataRekap.rataRata}</span>
           `;
@@ -3134,20 +3815,9 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           const sheetRows = buatSheetDataExcelDariRekap(dataRekap, namaGuru);
           const ws = XLSX.utils.aoa_to_sheet(sheetRows);
           ws['!cols'] = [
-            { wch: 5 },
-            { wch: 12 },
-            { wch: 28 },
-            { wch: 16 },
-            { wch: 12 },
-            { wch: 22 },
-            { wch: 20 },
-            { wch: 14 },
-            { wch: 12 },
-            { wch: 14 },
-            { wch: 15 },
-            { wch: 16 },
-            { wch: 22 },
-            { wch: 24 },
+            { wch: 5 }, { wch: 12 }, { wch: 28 }, { wch: 16 }, { wch: 12 },
+            { wch: 22 }, { wch: 20 }, { wch: 14 }, { wch: 12 }, { wch: 14 },
+            { wch: 15 }, { wch: 16 }, { wch: 22 }, { wch: 24 },
           ];
           const sheetName = `${safeKelas}_${safeMapel}`.slice(0, 31);
           XLSX.utils.book_append_sheet(wb, ws, sheetName);
@@ -3370,6 +4040,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         XLSX.writeFile(wb, `Rekap_Nilai_Semua_Mapel_${tglFile}.xlsx`);
       });
 
+      /* ==================== SINKRONISASI MANUAL & BACKUP JSON ==================== */
       document.getElementById('btn-sync-cache-to-db').addEventListener('click', () => pushStateKeDatabase(true));
       document.getElementById('btn-force-push-db').addEventListener('click', () => pushStateKeDatabase(true));
       document.getElementById('btn-force-pull-db').addEventListener('click', async () => {
@@ -3407,6 +4078,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         e.target.value = '';
       });
 
+      /* ==================== INISIALISASI AWAL ==================== */
       loadStateFromCache();
       initSpaceCanvas();
       renderProfilAdminHeader();
