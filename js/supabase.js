@@ -1,7 +1,9 @@
-import { createClient } from 'https://cdn.jsdelivr.net/npm/@supabase/supabase-js/+esm';
+import { createClient } from 'https://esm.sh/@supabase/supabase-js@2';
 
-// Ganti dengan URL dan Anon Key dari dashboard Supabase Anda
 const SUPABASE_URL = 'https://eyjnhadvfjyvwaausclz.supabase.co';
 const SUPABASE_ANON_KEY = 'sb_publishable_qMFBTojNGOT8OjjpUPFnIA_OV2fipXg';
 
-export const supabase = createClient(SUPABASE_URL, SUPABASE_ANON_KEY);
+export const supabase = (SUPABASE_URL.startsWith('http'))
+  ? createClient(SUPABASE_URL, SUPABASE_ANON_KEY)
+  : null;
+
