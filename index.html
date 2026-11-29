@@ -2985,6 +2985,46 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           uraian: 'Uraian (Susun Amunisi)',
         };
 
+        function bangunTampilanKunciReview(soal) {
+          if (soal.tipe === 'pg') {
+            const huruf = String(soal.kunci || '').trim().toUpperCase();
+            const k = huruf.toLowerCase();
+            const teksOpsi = soal[`opsi_${k}`] || '';
+            const gambarOpsi = soal[`gambar_${k}`] || '';
+            const isiLabel = teksOpsi
+              ? `<b>${escapeHtml(huruf)}.</b> ${escapeHtml(teksOpsi)}`
+              : (gambarOpsi ? `<b>${escapeHtml(huruf)}.</b> <i>(Opsi Gambar)</i>` : `<b>${escapeHtml(huruf)}</b>`);
+            return `
+              <div style="margin-top:8px;padding:8px 11px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="color:#34d399;font-size:0.86rem;">✅ <b>Kunci Jawaban:</b> ${isiLabel}</span>
+                ${gambarOpsi ? `<img src="${gambarOpsi}" alt="Kunci ${escapeHtml(huruf)}" style="max-height:54px;border-radius:6px;border:1px solid #10b981;" />` : ''}
+              </div>
+            `;
+          }
+          if (soal.tipe === 'isian') {
+            const items = Array.isArray(soal.opsi_tambahan) ? soal.opsi_tambahan : [];
+            const cocok = items.find((it) => it.benar || String(it.teks).toLowerCase() === String(soal.kunci).toLowerCase());
+            const gbr = cocok?.gambar || '';
+            return `
+              <div style="margin-top:8px;padding:8px 11px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:8px;display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+                <span style="color:#34d399;font-size:0.86rem;">✅ <b>Kunci Jawaban:</b> ${escapeHtml(soal.kunci || '-')}</span>
+                ${gbr ? `<img src="${gbr}" alt="Kunci Isian" style="max-height:54px;border-radius:6px;border:1px solid #10b981;" />` : ''}
+              </div>
+            `;
+          }
+          if (soal.tipe === 'uraian') {
+            let arr = [];
+            try { arr = JSON.parse(soal.kunci || '[]'); } catch (_) {}
+            const gabung = Array.isArray(arr) && arr.length ? arr.join(' + ') : (soal.kunci || '-');
+            return `
+              <div style="margin-top:8px;padding:8px 11px;background:rgba(16,185,129,0.12);border:1px solid rgba(16,185,129,0.35);border-radius:8px;">
+                <span style="color:#34d399;font-size:0.86rem;">✅ <b>Kunci Jawaban Susunan:</b> ${escapeHtml(gabung)}</span>
+              </div>
+            `;
+          }
+          return `<p class="subtitle-sm" style="color:#34d399;"><b>Kunci Jawaban:</b> ${escapeHtml(soal.kunci)}</p>`;
+        }
+
         filtered.forEach((soal, idx) => {
           const div = document.createElement('div');
           div.className = 'item-card';
@@ -3003,7 +3043,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
             </div>
             <p style="line-height:1.5;margin-bottom:6px;">${escapeHtml(soal.pertanyaan)}</p>
             ${soal.gambar_soal ? `<img src="${soal.gambar_soal}" class="soal-img-display" />` : ''}
-            <p class="subtitle-sm" style="color:#34d399;"><b>Kunci Jawaban:</b> ${escapeHtml(soal.kunci)}</p>
+            ${bangunTampilanKunciReview(soal)}
           `;
           div.querySelector('.btn-edit-soal').addEventListener('click', () => bukaModalSoal(soal));
           div.querySelector('.btn-del-soal').addEventListener('click', async () => {
@@ -3079,6 +3119,23 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       }
 
       document.getElementById('soal-kelas').addEventListener('change', perbaruiDropdownMapelFormSoal);
+
+      function perbaruiLabelDropdownKunciPG() {
+        const sel = document.getElementById('kunci-pg');
+        if (!sel) return;
+        ['A', 'B', 'C', 'D'].forEach((h, idx) => {
+          const teks = document.getElementById(`opsi-${h.toLowerCase()}`)?.value.trim() || '';
+          const gbr = document.getElementById(`data-gambar-${h.toLowerCase()}`)?.value || '';
+          const ket = teks ? teks : (gbr ? '[Gambar]' : '(Belum diisi)');
+          if (sel.options[idx]) {
+            sel.options[idx].textContent = `Pilihan ${h} — ${ket}`;
+          }
+        });
+      }
+
+      ['a', 'b', 'c', 'd'].forEach((h) => {
+        document.getElementById(`opsi-${h}`)?.addEventListener('input', perbaruiLabelDropdownKunciPG);
+      });
 
       function sesuaikanFormTipe(tipe) {
         document.getElementById('bagian-pg').classList.toggle('hidden', tipe !== 'pg');
@@ -3213,6 +3270,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           selectTipe.value = 'pg';
           sesuaikanFormTipe('pg');
         }
+        perbaruiLabelDropdownKunciPG();
         modalSoal.classList.remove('hidden');
       }
 
