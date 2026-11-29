@@ -238,6 +238,13 @@
       background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
       padding: 5px 11px; border-radius: 6px; font-size: 0.8rem;
     }
+    .btn-quick-attempt {
+      background: #1e293b; border: 1px solid #475569; color: #e2e8f0;
+      padding: 5px 11px; border-radius: 6px; font-size: 0.8rem;
+    }
+    .btn-quick-attempt:hover, .btn-quick-attempt.active {
+      background: #059669; border-color: #34d399; color: #fff;
+    }
     .btn-quick-min:hover, .btn-quick-min.active {
       background: #0284c7; border-color: #38bdf8; color: #fff;
     }
@@ -741,7 +748,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
   <div id="modal-pengaturan-waktu" class="modal hidden" style="z-index: 1260;">
     <div class="modal-content" style="max-width:560px;">
       <div class="modal-header-bar">
-        <h3>⏳ Atur Jadwal &amp; Timer Pengerjaan Soal</h3>
+        <h3>⏳ Atur Jadwal, Timer &amp; Batas Pengulangan</h3>
         <button type="button" class="btn-close-icon" data-close="modal-pengaturan-waktu">✕</button>
       </div>
       <form id="form-pengaturan-waktu">
@@ -818,9 +825,40 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           </div>
         </div>
 
+        <!-- BAGIAN 3: MODE BATAS PENGULANGAN PENGERJAAN SISWA -->
+        <div class="section-box">
+          <label style="margin-top:0;color:#34d399;">🔁 3. Izin Pengulangan Pengerjaan Soal (Percobaan Siswa)</label>
+          <label class="radio-card-option">
+            <input type="radio" name="mode_ulang_ujian" value="bebas" checked />
+            <div>
+              <strong>♾️ Bebas Mengulangi Tanpa Batas</strong>
+              <div class="subtitle-sm">Siswa diperbolehkan mengulangi pengerjaan soal berkali-kali kapan saja.</div>
+            </div>
+          </label>
+          <label class="radio-card-option">
+            <input type="radio" name="mode_ulang_ujian" value="terbatas" />
+            <div>
+              <strong>🎯 Batasi Maksimal Jumlah Pengerjaan</strong>
+              <div class="subtitle-sm">Tentukan maksimal berapa kali siswa boleh mengerjakan ujian ini (misal: 1x saja atau 2x).</div>
+            </div>
+          </label>
+
+          <div id="box-input-maks-percobaan" class="hidden" style="margin-top:10px;">
+            <label>Pilihan Cepat Maksimal Pengerjaan:</label>
+            <div class="quick-timer-row">
+              <button type="button" class="btn-quick-attempt" data-attempt="1">1x (Sekali Saja)</button>
+              <button type="button" class="btn-quick-attempt" data-attempt="2">2x Percobaan</button>
+              <button type="button" class="btn-quick-attempt" data-attempt="3">3x Percobaan</button>
+              <button type="button" class="btn-quick-attempt" data-attempt="5">5x Percobaan</button>
+            </div>
+            <label for="inp-maks-percobaan">Atau Input Jumlah Maksimal Pengerjaan (Kali):</label>
+            <input type="number" id="inp-maks-percobaan" min="1" max="50" value="1" placeholder="Contoh: 1" />
+          </div>
+        </div>
+
         <div class="aksi-form-between">
           <button type="button" class="btn-secondary" data-close="modal-pengaturan-waktu">Batal</button>
-          <button type="submit" class="btn-success">💾 Simpan Jadwal &amp; Timer ke Database</button>
+          <button type="submit" class="btn-success">💾 Simpan Pengaturan Ujian ke Database</button>
         </div>
       </form>
     </div>
@@ -1253,7 +1291,19 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           waktuSelesai: raw.waktuSelesai || '',
           modeTimer: raw.modeTimer === 'timer' ? 'timer' : 'tanpa_batas',
           durasiMenit: Number(raw.durasiMenit) > 0 ? Number(raw.durasiMenit) : 30,
+          modeUlang: raw.modeUlang === 'terbatas' ? 'terbatas' : 'bebas',
+          maksPercobaan: Number(raw.maksPercobaan) >= 1 ? Number(raw.maksPercobaan) : 1,
         };
+      }
+
+      function hitungJumlahPercobaanSiswa(kelas, mapel, namaSiswa, studentId = '') {
+        if (!namaSiswa && !studentId) return 0;
+        const normNama = String(namaSiswa || '').trim().toLowerCase();
+        return state.hasilList.filter((h) => {
+          if (h.kelas !== kelas || h.mapel !== mapel) return false;
+          if (studentId && h.student_id && h.student_id === studentId) return true;
+          return String(h.nama_siswa || '').trim().toLowerCase() === normNama;
+        }).length;
       }
 
       function formatTanggalSingkat(isoStr) {
@@ -1265,46 +1315,88 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         });
       }
 
-      function cekStatusAksesJadwal(kelas, mapel) {
+      function cekStatusAksesJadwal(kelas, mapel, namaSiswa = '', studentId = '') {
         const cfg = getJadwalMapel(kelas, mapel);
         const infoDurasi = cfg.modeTimer === 'timer'
           ? `⏱️ Timer ${cfg.durasiMenit} Menit`
           : '♾️ Tanpa Batas Timer';
 
-        if (cfg.modeTanggal !== 'terjadwal') {
+        const sudahDikerjakan = namaSiswa
+          ? hitungJumlahPercobaanSiswa(kelas, mapel, namaSiswa, studentId)
+          : 0;
+
+        const infoUlang = cfg.modeUlang === 'terbatas'
+          ? (namaSiswa
+              ? `🔁 Kuota: ${sudahDikerjakan}/${cfg.maksPercobaan}x`
+              : `🔁 Maks ${cfg.maksPercobaan}x Ulang`)
+          : '🔁 Ulang Bebas';
+
+        if (cfg.modeTanggal === 'terjadwal') {
+          const now = Date.now();
+          const tMulai = cfg.waktuMulai ? new Date(cfg.waktuMulai).getTime() : null;
+          const tSelesai = cfg.waktuSelesai ? new Date(cfg.waktuSelesai).getTime() : null;
+          const rentangText = `${formatTanggalSingkat(cfg.waktuMulai)} s/d ${formatTanggalSingkat(cfg.waktuSelesai)}`;
+
+          if (tMulai && now < tMulai) {
+            return {
+              diizinkan: false,
+              statusKode: 'BELUM_MULAI',
+              labelTanggal: `⏳ Dibuka: ${formatTanggalSingkat(cfg.waktuMulai)}`,
+              labelTimer: infoDurasi,
+              labelUlang: infoUlang,
+              sudahDikerjakan,
+              pesanBlokir: `Ujian ${mapel} (${kelas}) belum dibuka.\nJadwal mulai: ${formatTanggalSingkat(cfg.waktuMulai)}.`,
+              cfg,
+            };
+          }
+
+          if (tSelesai && now > tSelesai) {
+            return {
+              diizinkan: false,
+              statusKode: 'BERAKHIR',
+              labelTanggal: `🔒 Ditutup: ${formatTanggalSingkat(cfg.waktuSelesai)}`,
+              labelTimer: infoDurasi,
+              labelUlang: infoUlang,
+              sudahDikerjakan,
+              pesanBlokir: `Batas waktu pengerjaan ${mapel} (${kelas}) telah berakhir pada ${formatTanggalSingkat(cfg.waktuSelesai)}.`,
+              cfg,
+            };
+          }
+
+          if (namaSiswa && cfg.modeUlang === 'terbatas' && sudahDikerjakan >= cfg.maksPercobaan) {
+            return {
+              diizinkan: false,
+              statusKode: 'KUOTA_HABIS',
+              labelTanggal: `✅ Selesai (${sudahDikerjakan}/${cfg.maksPercobaan}x)`,
+              labelTimer: infoDurasi,
+              labelUlang: infoUlang,
+              sudahDikerjakan,
+              pesanBlokir: `Anda sudah mencapai batas maksimal pengerjaan untuk ${mapel} (${kelas}), yaitu ${cfg.maksPercobaan} kali percobaan (Tercatat: ${sudahDikerjakan}x).\nHubungi Ustadz / Guru pengampu jika memerlukan izin pengulangan tambahan.`,
+              cfg,
+            };
+          }
+
           return {
             diizinkan: true,
             statusKode: 'AKTIF',
-            labelTanggal: '🌐 Terbuka Setiap Saat',
+            labelTanggal: `🟢 Aktif (${rentangText})`,
             labelTimer: infoDurasi,
+            labelUlang: infoUlang,
+            sudahDikerjakan,
             pesanBlokir: '',
             cfg,
           };
         }
 
-        const now = Date.now();
-        const tMulai = cfg.waktuMulai ? new Date(cfg.waktuMulai).getTime() : null;
-        const tSelesai = cfg.waktuSelesai ? new Date(cfg.waktuSelesai).getTime() : null;
-        const rentangText = `${formatTanggalSingkat(cfg.waktuMulai)} s/d ${formatTanggalSingkat(cfg.waktuSelesai)}`;
-
-        if (tMulai && now < tMulai) {
+        if (namaSiswa && cfg.modeUlang === 'terbatas' && sudahDikerjakan >= cfg.maksPercobaan) {
           return {
             diizinkan: false,
-            statusKode: 'BELUM_MULAI',
-            labelTanggal: `⏳ Dibuka: ${formatTanggalSingkat(cfg.waktuMulai)}`,
+            statusKode: 'KUOTA_HABIS',
+            labelTanggal: `✅ Selesai (${sudahDikerjakan}/${cfg.maksPercobaan}x)`,
             labelTimer: infoDurasi,
-            pesanBlokir: `Ujian ${mapel} (${kelas}) belum dibuka.\nJadwal mulai: ${formatTanggalSingkat(cfg.waktuMulai)}.`,
-            cfg,
-          };
-        }
-
-        if (tSelesai && now > tSelesai) {
-          return {
-            diizinkan: false,
-            statusKode: 'BERAKHIR',
-            labelTanggal: `🔒 Ditutup: ${formatTanggalSingkat(cfg.waktuSelesai)}`,
-            labelTimer: infoDurasi,
-            pesanBlokir: `Batas waktu pengerjaan ${mapel} (${kelas}) telah berakhir pada ${formatTanggalSingkat(cfg.waktuSelesai)}.`,
+            labelUlang: infoUlang,
+            sudahDikerjakan,
+            pesanBlokir: `Anda sudah mencapai batas maksimal pengerjaan untuk ${mapel} (${kelas}), yaitu ${cfg.maksPercobaan} kali percobaan (Tercatat: ${sudahDikerjakan}x).\nHubungi Ustadz / Guru pengampu jika memerlukan izin pengulangan tambahan.`,
             cfg,
           };
         }
@@ -1312,8 +1404,10 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         return {
           diizinkan: true,
           statusKode: 'AKTIF',
-          labelTanggal: `🟢 Aktif (${rentangText})`,
+          labelTanggal: '🌐 Terbuka Setiap Saat',
           labelTimer: infoDurasi,
+          labelUlang: infoUlang,
+          sudahDikerjakan,
           pesanBlokir: '',
           cfg,
         };
@@ -1961,7 +2055,8 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           alert('Silakan pilih atau ketik nama murid terlebih dahulu.');
           return;
         }
-        masukKeSesiRole({ role: 'murid', nama, kelas });
+        const foundSiswa = state.students.find((s) => s.kelas === kelas && s.nama === nama);
+        masukKeSesiRole({ role: 'murid', id: foundSiswa?.id || '', nama, kelas });
       });
 
       document.getElementById('form-login-guru').addEventListener('submit', (e) => {
@@ -2013,8 +2108,10 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       function syncTampilanFormWaktu() {
         const modeTanggal = document.querySelector('input[name="mode_tanggal_ujian"]:checked')?.value || 'bebas';
         const modeTimer = document.querySelector('input[name="mode_timer_ujian"]:checked')?.value || 'tanpa_batas';
+        const modeUlang = document.querySelector('input[name="mode_ulang_ujian"]:checked')?.value || 'bebas';
         document.getElementById('box-input-tanggal-ujian').classList.toggle('hidden', modeTanggal !== 'terjadwal');
         document.getElementById('box-input-durasi-menit').classList.toggle('hidden', modeTimer !== 'timer');
+        document.getElementById('box-input-maks-percobaan').classList.toggle('hidden', modeUlang !== 'terbatas');
       }
 
       function muatNilaiJadwalKeModalWaktu(kelas, mapel) {
@@ -2032,6 +2129,15 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         document.querySelectorAll('.btn-quick-min').forEach((b) => {
           b.classList.toggle('active', Number(b.dataset.menit) === Number(cfg.durasiMenit));
         });
+
+        document.querySelectorAll('input[name="mode_ulang_ujian"]').forEach((r) => {
+          r.checked = r.value === cfg.modeUlang;
+        });
+        document.getElementById('inp-maks-percobaan').value = cfg.maksPercobaan || 1;
+        document.querySelectorAll('.btn-quick-attempt').forEach((b) => {
+          b.classList.toggle('active', Number(b.dataset.attempt) === Number(cfg.maksPercobaan));
+        });
+
         syncTampilanFormWaktu();
       }
 
@@ -2086,11 +2192,22 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       document.querySelectorAll('input[name="mode_timer_ujian"]').forEach((r) => {
         r.addEventListener('change', syncTampilanFormWaktu);
       });
+      document.querySelectorAll('input[name="mode_ulang_ujian"]').forEach((r) => {
+        r.addEventListener('change', syncTampilanFormWaktu);
+      });
       document.querySelectorAll('.btn-quick-min').forEach((btn) => {
         btn.addEventListener('click', () => {
           const m = Number(btn.dataset.menit);
           document.getElementById('inp-durasi-menit').value = m;
           document.querySelectorAll('.btn-quick-min').forEach((b) => b.classList.remove('active'));
+          btn.classList.add('active');
+        });
+      });
+      document.querySelectorAll('.btn-quick-attempt').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const a = Number(btn.dataset.attempt);
+          document.getElementById('inp-maks-percobaan').value = a;
+          document.querySelectorAll('.btn-quick-attempt').forEach((b) => b.classList.remove('active'));
           btn.classList.add('active');
         });
       });
@@ -2104,6 +2221,8 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         const waktuSelesai = document.getElementById('inp-waktu-deadline').value;
         const modeTimer = document.querySelector('input[name="mode_timer_ujian"]:checked')?.value || 'tanpa_batas';
         const durasiMenit = parseInt(document.getElementById('inp-durasi-menit').value || '30', 10);
+        const modeUlang = document.querySelector('input[name="mode_ulang_ujian"]:checked')?.value || 'bebas';
+        const maksPercobaan = parseInt(document.getElementById('inp-maks-percobaan').value || '1', 10);
 
         if (!kelas || !mapel) {
           alert('Pilih kelas dan mata pelajaran terlebih dahulu.');
@@ -2126,6 +2245,11 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           return;
         }
 
+        if (modeUlang === 'terbatas' && (!maksPercobaan || maksPercobaan < 1)) {
+          alert('Masukkan jumlah maksimal pengerjaan minimal 1 kali.');
+          return;
+        }
+
         const key = getScheduleKey(kelas, mapel);
         state.examSchedules[key] = {
           modeTanggal,
@@ -2133,12 +2257,14 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           waktuSelesai: modeTanggal === 'terjadwal' ? waktuSelesai : '',
           modeTimer,
           durasiMenit: modeTimer === 'timer' ? durasiMenit : 30,
+          modeUlang,
+          maksPercobaan: modeUlang === 'terbatas' ? maksPercobaan : 1,
         };
 
         await saveState();
         document.getElementById('modal-pengaturan-waktu').classList.add('hidden');
         refreshSemuaTampilan();
-        alert(`✅ Pengaturan Jadwal & Timer untuk ${mapel} (${kelas}) berhasil disimpan ke Database!`);
+        alert(`✅ Pengaturan Jadwal, Timer & Batas Pengulangan untuk ${mapel} (${kelas}) berhasil disimpan ke Database!`);
       });
 
       /* ==================== MASTER MAPEL PER KELAS (ADMIN) ==================== */
@@ -2386,6 +2512,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
                   <span class="badge-tag">📚 ${jmlSoal} Soal</span>
                   ${badgeStatus}
                   <span class="badge-tag badge-warn">${akses.labelTimer}</span>
+                  <span class="badge-tag badge-ok">${akses.labelUlang}</span>
                 </div>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
                   <button type="button" class="btn-warning-xs btn-admin-set-waktu">⏳ Atur Jadwal &amp; Timer</button>
@@ -2670,6 +2797,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
               <span style="font-size:0.84rem;font-weight:700;color:#38bdf8;">⏳ Status Jadwal &amp; Timer (${escapeHtml(targetAssign.mapel)} — ${escapeHtml(targetAssign.kelas)}):</span>
               <span class="badge-tag ${akses.statusKode === 'AKTIF' ? 'badge-ok' : 'badge-err'}" style="margin-left:6px;">${akses.labelTanggal}</span>
               <span class="badge-tag badge-warn">${akses.labelTimer}</span>
+              <span class="badge-tag badge-ok">${akses.labelUlang}</span>
             </div>
             <span class="subtitle-sm">Klik <b>⏳ Atur Jadwal &amp; Timer Mapel Ini</b> untuk mengubah.</span>
           </div>
@@ -3433,9 +3561,11 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
         let firstAllowedSelected = false;
 
+        const studentId = currentSession?.id || '';
+
         planetList.forEach((m, idx) => {
           const jmlSoal = state.soalList.filter((s) => s.kelas === kelasDipilih && s.mapel === m.nama).length;
-          const akses = cekStatusAksesJadwal(kelasDipilih, m.nama);
+          const akses = cekStatusAksesJadwal(kelasDipilih, m.nama, namaMurid, studentId);
 
           const card = document.createElement('div');
           const shouldSelect = akses.diizinkan ? !firstAllowedSelected : idx === 0 && !firstAllowedSelected;
@@ -3445,6 +3575,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           if (shouldSelect) hiddenMapel.value = m.nama;
 
           const statusWarna = akses.diizinkan ? '#34d399' : '#f87171';
+          const ulangWarna = akses.statusKode === 'KUOTA_HABIS' ? '#f87171' : '#38bdf8';
 
           card.innerHTML = `
             <div>
@@ -3455,6 +3586,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
             <div class="planet-schedule-info">
               <div style="color:${statusWarna};font-weight:700;">${akses.labelTanggal}</div>
               <div style="color:#facc15;margin-top:2px;">${akses.labelTimer}</div>
+              <div style="color:${ulangWarna};margin-top:2px;font-weight:600;">${akses.labelUlang}</div>
             </div>
           `;
           card.addEventListener('click', () => {
@@ -3477,9 +3609,12 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           return;
         }
 
-        const akses = cekStatusAksesJadwal(kelas, mapel);
+        const akses = cekStatusAksesJadwal(kelas, mapel, nama, currentSession?.id || '');
         if (!akses.diizinkan) {
-          alert(`⛔ AKSES UJIAN DIBATASI JADWAL!\n\n${akses.pesanBlokir}`);
+          const judulBlokir = akses.statusKode === 'KUOTA_HABIS'
+            ? '⛔ KUOTA PENGERJAAN SUDAH HABIS!'
+            : '⛔ AKSES UJIAN DIBATASI JADWAL!';
+          alert(`${judulBlokir}\n\n${akses.pesanBlokir}`);
           return;
         }
 
@@ -3677,7 +3812,20 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         };
       }
 
-      function renderTabelRekapKeContainer(containerEl, statsEl, dataRekap, statusFilter = 'ALL') {
+      async function beriIzinUlangSiswa(kelas, mapel, namaSiswa) {
+        if (!confirm(`Reset riwayat percobaan "${namaSiswa}" pada mapel ${mapel} (${kelas}) agar siswa dapat mengerjakan ulang?`)) return;
+        const normNama = String(namaSiswa || '').trim().toLowerCase();
+        state.hasilList = state.hasilList.filter((h) => !(
+          h.kelas === kelas &&
+          h.mapel === mapel &&
+          String(h.nama_siswa || '').trim().toLowerCase() === normNama
+        ));
+        await saveState();
+        refreshSemuaTampilan();
+        alert(`✅ Riwayat percobaan ${namaSiswa} telah direset. Siswa kini memiliki kuota penuh untuk mengerjakan kembali.`);
+      }
+
+      function renderTabelRekapKeContainer(containerEl, statsEl, dataRekap, statusFilter = 'ALL', allowReset = false) {
         if (statsEl) {
           statsEl.innerHTML = `
             <span class="badge-tag badge-kelas">👥 Total Terdaftar: ${dataRekap.totalMurid}</span>
@@ -3719,6 +3867,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
                   <th>Percobaan</th>
                   <th>Pelanggaran</th>
                   <th>Waktu Selesai</th>
+                  ${allowReset ? '<th>Izin Ulang</th>' : ''}
                 </tr>
               </thead>
               <tbody>
@@ -3746,12 +3895,20 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
                     <td>${r.jumlahPercobaan}x</td>
                     <td>${r.sudahMengerjakan ? `${r.pelanggaran}x` : '-'}</td>
                     <td style="font-size:0.78rem;color:#94a3b8;">${escapeHtml(r.waktuSelesai)}</td>
+                    ${allowReset ? `<td>${r.sudahMengerjakan ? `<button type="button" class="btn-warning-xs btn-reset-attempt-row" data-nama="${escapeHtml(r.nama)}">🔄 Reset Kuota</button>` : '-'}</td>` : ''}
                   </tr>
                 `).join('')}
               </tbody>
             </table>
           </div>
         `;
+        if (allowReset) {
+          containerEl.querySelectorAll('.btn-reset-attempt-row').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              beriIzinUlangSiswa(dataRekap.kelas, dataRekap.mapel, btn.dataset.nama);
+            });
+          });
+        }
       }
 
       function buatSheetDataExcelDariRekap(dataRekap, namaGuru = '-') {
@@ -3889,7 +4046,8 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           document.getElementById('daftar-hasil-siswa'),
           document.getElementById('ringkasan-statistik-nilai-guru'),
           dataRekap,
-          statusFilter
+          statusFilter,
+          true
         );
       }
 
@@ -3956,7 +4114,8 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           document.getElementById('daftar-hasil-admin'),
           document.getElementById('ringkasan-statistik-nilai-admin'),
           dataRekap,
-          'ALL'
+          'ALL',
+          true
         );
       }
 
@@ -3976,7 +4135,8 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           document.getElementById('daftar-hasil-admin'),
           document.getElementById('ringkasan-statistik-nilai-admin'),
           dataRekap,
-          'ALL'
+          'ALL',
+          true
         );
       });
 
@@ -3988,7 +4148,8 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           document.getElementById('daftar-hasil-admin'),
           document.getElementById('ringkasan-statistik-nilai-admin'),
           dataRekap,
-          'ALL'
+          'ALL',
+          true
         );
       });
 
