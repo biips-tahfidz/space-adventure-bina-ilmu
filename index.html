@@ -416,27 +416,22 @@
           </div>
         </div>
 
-        <!-- FORM LOGIN MURID -->
+        <!-- FORM LOGIN MURID (TERKUNCI USERNAME TERDAFTAR & PASSWORD) -->
         <form id="form-login-murid">
           <div class="grid-2">
             <div>
-              <label for="login-murid-kelas">Pilih Jenjang Kelas</label>
-              <select id="login-murid-kelas" required>
-                <option value="Kelas 1">Kelas 1</option>
-                <option value="Kelas 2">Kelas 2</option>
-                <option value="Kelas 3">Kelas 3</option>
-                <option value="Kelas 4">Kelas 4</option>
-                <option value="Kelas 5">Kelas 5</option>
-                <option value="Kelas 6">Kelas 6</option>
-              </select>
+              <label for="login-murid-username">Username Murid Terdaftar</label>
+              <input type="text" id="login-murid-username" required autocomplete="username" placeholder="Masukkan username siswa..." />
             </div>
             <div>
-              <label for="login-murid-nama">Pilih Nama Murid Terdaftar</label>
-              <select id="login-murid-nama"></select>
-              <input type="text" id="login-murid-manual" class="hidden" placeholder="Ketik nama lengkap murid..." style="margin-top:6px;" />
+              <label for="login-murid-password">Password Murid <span class="subtitle-sm">(Default: <b>1234</b>)</span></label>
+              <input type="password" id="login-murid-password" required autocomplete="current-password" placeholder="Masukkan password..." />
             </div>
           </div>
-          <button type="submit" class="btn-primary-rocket" style="width:100%;margin-top:16px;padding:12px;">
+          <p class="subtitle-sm" style="margin-top:8px;">
+            🔒 Hanya siswa dengan <b>Username</b> dan <b>Password</b> terdaftar di sistem sekolah yang dapat masuk ke ruang ujian.
+          </p>
+          <button type="submit" class="btn-primary-rocket" style="width:100%;margin-top:14px;padding:12px;">
             🚀 Masuk sebagai Murid
           </button>
         </form>
@@ -1015,10 +1010,26 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       </div>
       <form id="form-siswa">
         <input type="hidden" id="siswa-edit-id" />
-        <label for="inp-siswa-nama">Nama Lengkap Siswa</label>
-        <input type="text" id="inp-siswa-nama" required placeholder="Ketik nama siswa..." />
-        <label for="inp-siswa-nis">NIS / Nomor Induk</label>
-        <input type="text" id="inp-siswa-nis" placeholder="Opsional" />
+        <div class="grid-2">
+          <div>
+            <label for="inp-siswa-nama">Nama Lengkap Siswa</label>
+            <input type="text" id="inp-siswa-nama" required placeholder="Ketik nama lengkap..." />
+          </div>
+          <div>
+            <label for="inp-siswa-nis">NIS / Nomor Induk</label>
+            <input type="text" id="inp-siswa-nis" placeholder="Opsional" />
+          </div>
+        </div>
+        <div class="grid-2">
+          <div>
+            <label for="inp-siswa-username">Username Login Siswa</label>
+            <input type="text" id="inp-siswa-username" required placeholder="Contoh: ahmad.fauzan" />
+          </div>
+          <div>
+            <label for="inp-siswa-password">Password Login <span class="subtitle-sm">(Default: <b>1234</b>)</span></label>
+            <input type="text" id="inp-siswa-password" required value="1234" placeholder="Default: 1234" />
+          </div>
+        </div>
         <label for="inp-siswa-kelas">Penempatan Kelas (Kelas 1 – 6)</label>
         <select id="inp-siswa-kelas" required>
           <option value="Kelas 1">Kelas 1</option>
@@ -1268,9 +1279,9 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         ],
         activeGuruId: 'guru_1',
         students: [
-          { id: 'sis_1', nama: 'Ahmad Fauzan', nis: '1001', kelas: 'Kelas 1' },
-          { id: 'sis_2', nama: 'Aisyah Putri', nis: '1002', kelas: 'Kelas 1' },
-          { id: 'sis_3', nama: 'Zaidan Alfarizi', nis: '2001', kelas: 'Kelas 2' },
+          { id: 'sis_1', nama: 'Ahmad Fauzan', nis: '1001', username: 'ahmad', password: '1234', kelas: 'Kelas 1' },
+          { id: 'sis_2', nama: 'Aisyah Putri', nis: '1002', username: 'aisyah', password: '1234', kelas: 'Kelas 1' },
+          { id: 'sis_3', nama: 'Zaidan Alfarizi', nis: '2001', username: 'zaidan', password: '1234', kelas: 'Kelas 2' },
         ],
         soalList: [],
         hasilList: [],
@@ -1441,11 +1452,22 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         if (saved.activeGuruId) state.activeGuruId = saved.activeGuruId;
 
         if (Array.isArray(saved.students)) {
+          const normStudent = (s, idx) => {
+            const fallbackUser = String(s.username || s.nis || s.nama || ('siswa' + (idx + 1)))
+              .trim()
+              .toLowerCase()
+              .replace(/[^a-z0-9._-]/g, '');
+            return {
+              ...s,
+              username: fallbackUser || ('siswa' + (idx + 1)),
+              password: s.password ? String(s.password) : '1234',
+            };
+          };
           if (timpaPenuh) {
-            state.students = saved.students;
+            state.students = saved.students.map(normStudent);
           } else {
-            const mapSis = new Map(state.students.map((s) => [s.id, s]));
-            saved.students.forEach((s) => mapSis.set(s.id, s));
+            const mapSis = new Map(state.students.map((s, idx) => [s.id, normStudent(s, idx)]));
+            saved.students.forEach((s, idx) => mapSis.set(s.id, normStudent(s, idx)));
             state.students = Array.from(mapSis.values());
           }
         }
@@ -1961,30 +1983,6 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
       let selectedLoginRole = 'murid';
 
       function populateFormLoginOptions() {
-        const kelas = document.getElementById('login-murid-kelas').value;
-        const selMurid = document.getElementById('login-murid-nama');
-        const inpManual = document.getElementById('login-murid-manual');
-        const listSiswa = state.students.filter((s) => s.kelas === kelas);
-
-        selMurid.innerHTML = '';
-        listSiswa.forEach((s) => {
-          const opt = document.createElement('option');
-          opt.value = s.nama;
-          opt.textContent = `${s.nama} ${s.nis ? `(NIS: ${s.nis})` : ''}`;
-          selMurid.appendChild(opt);
-        });
-        const optManual = document.createElement('option');
-        optManual.value = '__MANUAL__';
-        optManual.textContent = '+ Ketik Nama Siswa Manual...';
-        selMurid.appendChild(optManual);
-
-        if (listSiswa.length === 0) {
-          selMurid.value = '__MANUAL__';
-          inpManual.classList.remove('hidden');
-        } else {
-          inpManual.classList.add('hidden');
-        }
-
         const selGuru = document.getElementById('login-guru-akun');
         selGuru.innerHTML = '';
         state.teachers.forEach((g) => {
@@ -2005,11 +2003,6 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           document.getElementById('form-login-guru').classList.toggle('hidden', selectedLoginRole !== 'guru');
           document.getElementById('form-login-admin').classList.toggle('hidden', selectedLoginRole !== 'admin');
         });
-      });
-
-      document.getElementById('login-murid-kelas').addEventListener('change', populateFormLoginOptions);
-      document.getElementById('login-murid-nama').addEventListener('change', (e) => {
-        document.getElementById('login-murid-manual').classList.toggle('hidden', e.target.value !== '__MANUAL__');
       });
 
       function masukKeSesiRole(sessionObj) {
@@ -2048,15 +2041,42 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
       document.getElementById('form-login-murid').addEventListener('submit', (e) => {
         e.preventDefault();
-        const kelas = document.getElementById('login-murid-kelas').value;
-        const sel = document.getElementById('login-murid-nama').value;
-        const nama = sel === '__MANUAL__' ? document.getElementById('login-murid-manual').value.trim() : sel;
-        if (!nama) {
-          alert('Silakan pilih atau ketik nama murid terlebih dahulu.');
+        const usernameInput = document.getElementById('login-murid-username').value.trim().toLowerCase();
+        const passwordInput = document.getElementById('login-murid-password').value.trim();
+
+        if (!usernameInput || !passwordInput) {
+          alert('Harap masukkan Username dan Password murid.');
           return;
         }
-        const foundSiswa = state.students.find((s) => s.kelas === kelas && s.nama === nama);
-        masukKeSesiRole({ role: 'murid', id: foundSiswa?.id || '', nama, kelas });
+
+        const foundSiswa = state.students.find(
+          (s) => String(s.username || '').trim().toLowerCase() === usernameInput
+        );
+
+        if (!foundSiswa) {
+          alert('❌ Username siswa tidak terdaftar! Pastikan username sesuai dengan data yang didaftarkan oleh Kepala Sekolah / Admin.');
+          return;
+        }
+
+        const validPassword = String(foundSiswa.password || '1234');
+        if (passwordInput !== validPassword) {
+          alert('❌ Password salah! (Default password siswa baru adalah 1234).');
+          return;
+        }
+
+        if (!foundSiswa.kelas) {
+          alert('⚠️ Akun siswa Anda berstatus Non-Aktif / belum ditempatkan di kelas. Hubungi Kepala Sekolah / Admin.');
+          return;
+        }
+
+        document.getElementById('login-murid-password').value = '';
+        masukKeSesiRole({
+          role: 'murid',
+          id: foundSiswa.id,
+          username: foundSiswa.username,
+          nama: foundSiswa.nama,
+          kelas: foundSiswa.kelas,
+        });
       });
 
       document.getElementById('form-login-guru').addEventListener('submit', (e) => {
@@ -2703,7 +2723,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
             <div class="item-header" style="margin-bottom:0;padding-bottom:0;border:none;">
               <div>
                 <strong>🧑‍🚀 ${escapeHtml(s.nama)}</strong>
-                <span class="subtitle-sm" style="margin-left:6px;">NIS: ${escapeHtml(s.nis || '-')}</span>
+                <span class="subtitle-sm" style="margin-left:6px;">NIS: ${escapeHtml(s.nis || '-')} • Username: <b style="color:#38bdf8;">${escapeHtml(s.username || '-')}</b> • Password: <b>${escapeHtml(s.password || '1234')}</b></span>
                 ${statusKelas}
               </div>
               <div style="display:flex;gap:6px;flex-wrap:wrap;">
@@ -2739,32 +2759,56 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
 
       function bukaModalSiswa(siswa = null) {
         document.getElementById('siswa-edit-id').value = siswa ? siswa.id : '';
-        document.getElementById('judul-modal-siswa').textContent = siswa ? '✏️ Edit / Pindah Kelas Siswa' : '➕ Tambah Siswa Baru';
+        document.getElementById('judul-modal-siswa').textContent = siswa ? '✏️ Edit Akun & Kelas Siswa' : '➕ Tambah Siswa Baru';
         document.getElementById('inp-siswa-nama').value = siswa ? siswa.nama : '';
         document.getElementById('inp-siswa-nis').value = siswa ? (siswa.nis || '') : '';
+        document.getElementById('inp-siswa-username').value = siswa ? (siswa.username || '') : '';
+        document.getElementById('inp-siswa-password').value = siswa ? (siswa.password || '1234') : '1234';
         document.getElementById('inp-siswa-kelas').value = siswa ? (siswa.kelas || '') : 'Kelas 1';
         document.getElementById('modal-siswa').classList.remove('hidden');
       }
 
       document.getElementById('btn-tambah-siswa').addEventListener('click', () => bukaModalSiswa(null));
 
+      document.getElementById('inp-siswa-nama').addEventListener('input', (e) => {
+        if (!document.getElementById('siswa-edit-id').value) {
+          const autoUser = e.target.value.trim().toLowerCase().split(/\s+/)[0]?.replace(/[^a-z0-9._-]/g, '') || '';
+          document.getElementById('inp-siswa-username').value = autoUser;
+        }
+      });
+
       document.getElementById('form-siswa').addEventListener('submit', async (e) => {
         e.preventDefault();
         const id = document.getElementById('siswa-edit-id').value;
         const nama = document.getElementById('inp-siswa-nama').value.trim();
         const nis = document.getElementById('inp-siswa-nis').value.trim();
+        const username = document.getElementById('inp-siswa-username').value.trim().toLowerCase().replace(/\s+/g, '');
+        const password = document.getElementById('inp-siswa-password').value.trim() || '1234';
         const kelas = document.getElementById('inp-siswa-kelas').value;
 
+        if (!username) {
+          alert('Username siswa wajib diisi.');
+          return;
+        }
+
+        const duplikatUsername = state.students.some(
+          (s) => s.id !== id && String(s.username || '').trim().toLowerCase() === username
+        );
+        if (duplikatUsername) {
+          alert(`❌ Username "${username}" sudah digunakan oleh siswa lain. Gunakan username yang berbeda.`);
+          return;
+        }
+
         if (id) {
-          state.students = state.students.map((s) => (s.id === id ? { ...s, nama, nis, kelas } : s));
+          state.students = state.students.map((s) => (s.id === id ? { ...s, nama, nis, username, password, kelas } : s));
         } else {
-          state.students.push({ id: 'sis_' + Date.now(), nama, nis, kelas });
+          state.students.push({ id: 'sis_' + Date.now(), nama, nis, username, password, kelas });
         }
         await saveState();
         document.getElementById('modal-siswa').classList.add('hidden');
         renderDaftarSiswaAdmin();
         populateFormLoginOptions();
-        alert('✅ Data Siswa berhasil disimpan ke Database!');
+        alert(`✅ Akun Siswa (${nama} • Username: ${username}) berhasil disimpan ke Database!`);
       });
 
       /* ==================== PANEL USTADZ / GURU (KELAS & MAPEL TERKUNCI OLEH ADMIN) ==================== */
