@@ -472,20 +472,16 @@
         <div class="flex-between">
           <div>
             <h2>🚀 Briefing Misi Astronaut (<span id="briefing-nama-murid">-</span>)</h2>
-            <p class="subtitle">Pilih planet mata pelajaran yang diujikan. Layar akan <b>terkunci otomatis</b> begitu Anda masuk ke soal.</p>
+            <p class="subtitle">Klik langsung pada kartu planet mata pelajaran yang diujikan. Layar akan <b>terkunci otomatis</b> begitu Anda mengklik mata pelajaran tersebut.</p>
           </div>
           <span id="briefing-kelas-badge" class="badge-tag badge-kelas" style="font-size:0.9rem;padding:6px 12px;">Kelas 1</span>
         </div>
 
-        <form id="form-mulai-misi">
-          <label>Pilih Planet Mata Pelajaran (<span id="label-kelas-planet">Kelas 1</span>):</label>
+        <div id="form-mulai-misi">
+          <label>Klik Planet Mata Pelajaran (<span id="label-kelas-planet">Kelas 1</span>) untuk Langsung Masuk &amp; Mengunci Layar:</label>
           <div id="grid-planet-mapel" class="planet-grid"></div>
-          <input type="hidden" id="siswa-mapel-terpilih" required />
-
-          <button type="submit" id="btn-mulai-misi-submit" class="btn-primary-rocket" style="width:100%;padding:13px;font-size:0.98rem;">
-            🔒 Masuk ke Soal &amp; Aktifkan Kunci Layar Otomatis
-          </button>
-        </form>
+          <input type="hidden" id="siswa-mapel-terpilih" />
+        </div>
       </div>
 
       <!-- AREA UJIAN TERKUNCI -->
@@ -3758,8 +3754,6 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           return;
         }
 
-        let firstAllowedSelected = false;
-
         const studentId = currentSession?.id || '';
 
         planetList.forEach((m, idx) => {
@@ -3767,11 +3761,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           const akses = cekStatusAksesJadwal(kelasDipilih, m.nama, namaMurid, studentId);
 
           const card = document.createElement('div');
-          const shouldSelect = akses.diizinkan ? !firstAllowedSelected : idx === 0 && !firstAllowedSelected;
-          if (akses.diizinkan && !firstAllowedSelected) firstAllowedSelected = true;
-
-          card.className = 'planet-card' + (shouldSelect ? ' selected' : '') + (!akses.diizinkan ? ' locked-schedule' : '');
-          if (shouldSelect) hiddenMapel.value = m.nama;
+          card.className = 'planet-card' + (!akses.diizinkan ? ' locked-schedule' : '');
 
           const statusWarna = akses.diizinkan ? '#34d399' : '#f87171';
           const ulangWarna = akses.statusKode === 'KUOTA_HABIS' ? '#f87171' : '#38bdf8';
@@ -3786,22 +3776,24 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
               <div style="color:${statusWarna};font-weight:700;">${akses.labelTanggal}</div>
               <div style="color:#facc15;margin-top:2px;">${akses.labelTimer}</div>
               <div style="color:${ulangWarna};margin-top:2px;font-weight:600;">${akses.labelUlang} • ${akses.labelUrutan}</div>
+              <div style="margin-top:6px;font-size:0.75rem;font-weight:700;color:${akses.diizinkan ? '#7dd3fc' : '#fca5a5'};">
+                ${akses.diizinkan ? '🔒 Klik untuk Mulai & Kunci Layar' : '⛔ Terkunci'}
+              </div>
             </div>
           `;
           card.addEventListener('click', () => {
             document.querySelectorAll('.planet-card').forEach((c) => c.classList.remove('selected'));
             card.classList.add('selected');
             hiddenMapel.value = m.nama;
+            mulaiUjianLangsungDariMapel(m.nama);
           });
           grid.appendChild(card);
         });
       }
 
-      document.getElementById('form-mulai-misi').addEventListener('submit', (e) => {
-        e.preventDefault();
+      function mulaiUjianLangsungDariMapel(mapel) {
         const kelas = currentSession?.kelas || 'Kelas 1';
         const nama = currentSession?.nama || 'Astronaut';
-        const mapel = document.getElementById('siswa-mapel-terpilih').value;
 
         if (!mapel) {
           alert('Pilih planet mata pelajaran terlebih dahulu.');
@@ -3851,7 +3843,7 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
         document.getElementById('info-peserta').textContent = `🧑‍🚀 ${nama} (${kelas})`;
         document.getElementById('badge-planet-aktif').textContent = `🪐 ${mapel}`;
         renderSoalAktifSiswa();
-      });
+      }
 
       function renderSoalAktifSiswa() {
         const arena = document.getElementById('arena-soal-aktif');
