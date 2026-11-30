@@ -139,13 +139,7 @@
     .nav-soal-bawah {
       display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-top: 14px;
     }
-    .nomor-dots { display: flex; flex-wrap: wrap; gap: 6px; }
-    .dot-num {
-      width: 34px; height: 34px; border-radius: 8px; background: #1e293b; color: #e2e8f0; border: 1px solid #475569;
-    }
-    .dot-num.active { border-color: #38bdf8; box-shadow: 0 0 8px #38bdf8; }
-    .dot-num.answered-ok { background: #059669; border-color: #10b981; color: #fff; }
-    .dot-num.answered-err { background: #b91c1c; border-color: #ef4444; color: #fff; }
+
 
     /* SOAL & AMUNISI INTERAKTIF */
     .soal-img-display { max-width: 100%; max-height: 260px; border-radius: 10px; margin: 10px 0; border: 1px solid #475569; }
@@ -508,9 +502,7 @@
 
         <div id="arena-soal-aktif"></div>
 
-        <div class="nav-soal-bawah">
-          <button id="btn-prev-soal" type="button" class="btn-secondary">⬅️ Misi Sebelumnya</button>
-          <div id="indikator-nomor-soal" class="nomor-dots"></div>
+        <div class="nav-soal-bawah" style="justify-content:flex-end;">
           <button id="btn-next-soal" type="button" class="btn-primary-rocket">Misi Selanjutnya ➡️</button>
         </div>
       </div>
@@ -3869,34 +3861,12 @@ CREATE POLICY "Akses publik school_kv_store" ON public.school_kv_store FOR ALL U
           }
         );
 
-        document.getElementById('btn-prev-soal').disabled = indexSoalAktif === 0;
-        document.getElementById('btn-next-soal').disabled = indexSoalAktif === soalMisiSiswa.length - 1;
-        renderIndikatorNomor();
+        const btnNext = document.getElementById('btn-next-soal');
+        const isLast = indexSoalAktif === soalMisiSiswa.length - 1;
+        btnNext.disabled = isLast;
+        btnNext.classList.toggle('hidden', isLast);
       }
 
-      function renderIndikatorNomor() {
-        const dots = document.getElementById('indikator-nomor-soal');
-        dots.innerHTML = '';
-        soalMisiSiswa.forEach((s, idx) => {
-          const btn = document.createElement('button');
-          btn.type = 'button';
-          const rec = rekamanJawabanSiswa[s.id];
-          let cls = 'dot-num';
-          if (rec) cls += rec.benar ? ' answered-ok' : ' answered-err';
-          if (idx === indexSoalAktif) cls += ' active';
-          btn.className = cls;
-          btn.textContent = idx + 1;
-          btn.addEventListener('click', () => {
-            indexSoalAktif = idx;
-            renderSoalAktifSiswa();
-          });
-          dots.appendChild(btn);
-        });
-      }
-
-      document.getElementById('btn-prev-soal').addEventListener('click', () => {
-        if (indexSoalAktif > 0) { indexSoalAktif--; renderSoalAktifSiswa(); }
-      });
       document.getElementById('btn-next-soal').addEventListener('click', () => {
         if (indexSoalAktif < soalMisiSiswa.length - 1) { indexSoalAktif++; renderSoalAktifSiswa(); }
       });
